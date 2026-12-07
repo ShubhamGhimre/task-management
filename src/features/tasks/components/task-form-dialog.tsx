@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { m } from 'framer-motion'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, LoaderCircle } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
+import { AlertCircle, CalendarDays, LoaderCircle } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
+import { DialogIntro } from '@/components/dialog-intro'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Calendar } from '@/components/ui/calendar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,6 +28,11 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { FilterSelect } from '@/components/filter-select'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from 'cn'
@@ -33,6 +42,9 @@ import { useSuspenseUsers } from '../hooks/use-users'
 import { taskFormSchema } from '../schemas'
 import type { Task, TaskFormValues, TaskPriority, TaskStatus } from '../types'
 import { isTaskOverdue, toDateInputValue, toIsoDueDate } from '../utils'
+import { PriorityBadge } from './priority-badge'
+import { StatusBadge } from './status-badge'
+import { UserAvatar } from './user-avatar'
 
 type TaskFormInput = z.input<typeof taskFormSchema>
 
@@ -191,6 +203,7 @@ export function TaskFormDialog({
 
   const [serverError, setServerError] = useState<string | null>(null)
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
+  const [dueDatePopoverOpen, setDueDatePopoverOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
 
   const titleInputRef = useRef<HTMLInputElement | null>(null)
@@ -250,6 +263,12 @@ export function TaskFormDialog({
       isTaskOverdue({ dueDate: watchedDueDate, status: watchedStatus }),
   )
 
+  const { data: users } = useSuspenseUsers()
+  const userNames = useMemo(
+    () => new Map(users.map((user) => [user.id, user.name])),
+    [users],
+  )
+
   const handleDialogOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (nextOpen) {
@@ -259,6 +278,7 @@ export function TaskFormDialog({
       }
 
       setClosing(true)
+      setDueDatePopoverOpen(false)
       if (form.formState.isDirty) {
         setDiscardConfirmOpen(true)
         return
@@ -272,6 +292,7 @@ export function TaskFormDialog({
   const handleConfirmDiscard = useCallback(() => {
     setDiscardConfirmOpen(false)
     setServerError(null)
+    setDueDatePopoverOpen(false)
     setClosing(true)
     onOpenChange(false)
   }, [onOpenChange, setClosing])
@@ -363,27 +384,32 @@ export function TaskFormDialog({
           className="max-h-[85dvh] content-start overflow-y-auto sm:max-w-lg"
           onCloseButtonPointerDown={(event) => event.preventDefault()}
         >
-          <DialogHeader className="gap-1">
-            <DialogTitle className="text-base font-semibold">
-              {isEdit ? 'Edit task' : 'New task'}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {isEdit
-                ? 'Modify task metadata and save changes.'
-                : 'Create a task with status, priority, and assignee.'}
-            </DialogDescription>
-          </DialogHeader>
+          <DialogIntro delay={0.03}>
+            <DialogHeader className="gap-1">
+              <DialogTitle className="text-base font-semibold">
+                {isEdit ? 'Edit task' : 'New task'}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                {isEdit
+                  ? 'Modify task metadata and save changes.'
+                  : 'Create a task with status, priority, and assignee.'}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogIntro>
 
           {!isClosing && serverError && (
-            <Alert variant="destructive">
-              <AlertCircle />
-              <AlertTitle>Unable to save task</AlertTitle>
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
+            <DialogIntro delay={0.06}>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertTitle>Unable to save task</AlertTitle>
+                <AlertDescription>{serverError}</AlertDescription>
+              </Alert>
+            </DialogIntro>
           )}
 
-          <Form {...form}>
-            <form
+          <DialogIntro delay={0.1}>
+            <Form {...form}>
+              <form
               noValidate
               onSubmit={(event) => void form.handleSubmit(onValidSubmit)(event)}
               className="space-y-3 pt-1"
@@ -471,6 +497,15 @@ export function TaskFormDialog({
                         triggerRef={field.ref}
                         isClosingRef={isClosingRef}
                       />
+                      <m.div
+                        key={field.value}
+                        initial={{ opacity: 0, y: 2 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.16 }}
+                        className="flex min-h-5 items-center"
+                      >
+                        <StatusBadge status={field.value} />
+                      </m.div>
                       <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
@@ -494,6 +529,15 @@ export function TaskFormDialog({
                         triggerRef={field.ref}
                         isClosingRef={isClosingRef}
                       />
+                      <m.div
+                        key={field.value}
+                        initial={{ opacity: 0, y: 2 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.16 }}
+                        className="flex min-h-5 items-center"
+                      >
+                        <PriorityBadge priority={field.value} />
+                      </m.div>
                       <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
@@ -504,70 +548,146 @@ export function TaskFormDialog({
                 <FormField
                   control={form.control}
                   name="dueDate"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
-                        Due date
-                      </FormLabel>
-                        <FormControl suppressError={isClosing}>
-                        <Input
-                          {...field}
-                          type="date"
-                          onBlur={() => {
-                            if (!isClosingRef.current) field.onBlur()
+                  render={({ field }) => {
+                    const parsedDate = field.value
+                      ? parseISO(field.value)
+                      : undefined
+                    const selectedDate =
+                      parsedDate && !Number.isNaN(parsedDate.getTime())
+                        ? parsedDate
+                        : undefined
+
+                    return (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel
+                          suppressError={isClosing}
+                          className="text-xs font-medium text-muted-foreground"
+                        >
+                          Due date
+                        </FormLabel>
+                        <Popover
+                          open={dueDatePopoverOpen}
+                          onOpenChange={(nextOpen) => {
+                            setDueDatePopoverOpen(nextOpen)
+                            if (!nextOpen && !isClosingRef.current) {
+                              field.onBlur()
+                            }
                           }}
-                          className="h-9 font-mono text-xs tabular-nums"
+                        >
+                          <FormControl suppressError={isClosing}>
+                            <PopoverTrigger
+                              ref={field.ref}
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className={cn(
+                                    'h-9 w-full justify-start gap-2 px-2.5 text-left font-mono text-xs tabular-nums',
+                                    !selectedDate && 'text-muted-foreground',
+                                  )}
+                                />
+                              }
+                            >
+                              <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
+                              {selectedDate
+                                ? format(selectedDate, 'yyyy-MM-dd')
+                                : 'Pick a date'}
+                            </PopoverTrigger>
+                          </FormControl>
+                          <PopoverContent align="start" className="w-auto p-0">
+                            <Calendar
+                              mode="single"
+                              selected={selectedDate}
+                              defaultMonth={selectedDate}
+                              onSelect={(date) => {
+                                field.onChange(
+                                  date ? format(date, 'yyyy-MM-dd') : '',
+                                )
+                                setDueDatePopoverOpen(false)
+                                if (!isClosingRef.current) field.onBlur()
+                              }}
+                              autoFocus
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        {showOverdueNotice && (
+                          <FormDescription className="text-[11px] font-medium text-destructive">
+                            Past due — will be flagged as overdue.
+                          </FormDescription>
+                        )}
+                        <FormMessage
+                          suppress={isClosing}
+                          className="text-[11px]"
                         />
-                      </FormControl>
-                      {showOverdueNotice && (
-                        <FormDescription className="text-[11px] font-medium text-destructive">
-                          Past due — will be flagged as overdue.
-                        </FormDescription>
-                      )}
-                      <FormMessage suppress={isClosing} className="text-[11px]" />
-                    </FormItem>
-                  )}
+                      </FormItem>
+                    )
+                  }}
                 />
 
                 <FormField
                   control={form.control}
                   name="assignedUserId"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
-                        Assignee
-                      </FormLabel>
-                      <AssigneeSelectField
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        triggerRef={field.ref}
-                        isClosingRef={isClosingRef}
-                      />
-                      <FormMessage suppress={isClosing} className="text-[11px]" />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    const assigneeName =
+                      userNames.get(field.value) ?? 'Unknown user'
+
+                    return (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
+                          Assignee
+                        </FormLabel>
+                        <AssigneeSelectField
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          triggerRef={field.ref}
+                          isClosingRef={isClosingRef}
+                        />
+                        {field.value && (
+                          <m.div
+                            key={field.value}
+                            initial={{ opacity: 0, y: 2 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.16 }}
+                            className="flex min-h-5 items-center gap-1.5"
+                          >
+                            <UserAvatar
+                              name={assigneeName}
+                              className="size-5 text-[10px]"
+                            />
+                            <span className="truncate text-[11px] text-muted-foreground">
+                              {assigneeName}
+                            </span>
+                          </m.div>
+                        )}
+                        <FormMessage suppress={isClosing} className="text-[11px]" />
+                      </FormItem>
+                    )
+                  }}
                 />
               </div>
 
-              <DialogFooter className="mt-2 sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => handleDialogOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && (
-                    <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
-                  )}
-                  {isEdit ? 'Save changes' : 'Save task'}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
+              <DialogIntro delay={0.16}>
+                <DialogFooter className="mt-2 sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => handleDialogOpenChange(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isPending}>
+                    {isPending && (
+                      <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                    )}
+                    {isEdit ? 'Save changes' : 'Save task'}
+                  </Button>
+                </DialogFooter>
+              </DialogIntro>
+              </form>
+            </Form>
+          </DialogIntro>
         </DialogContent>
       </Dialog>
 
@@ -576,31 +696,35 @@ export function TaskFormDialog({
         onOpenChange={handleDiscardConfirmOpenChange}
       >
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader className="gap-1.5">
-            <DialogTitle className="text-base font-semibold">
-              Discard changes?
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
-              You have unsaved edits. Closing this form will discard your
-              changes.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDiscardConfirmOpen(false)}
-            >
-              Keep editing
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleConfirmDiscard}
-            >
-              Discard
-            </Button>
-          </DialogFooter>
+          <DialogIntro delay={0.03}>
+            <DialogHeader className="gap-1.5">
+              <DialogTitle className="text-base font-semibold">
+                Discard changes?
+              </DialogTitle>
+              <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+                You have unsaved edits. Closing this form will discard your
+                changes.
+              </DialogDescription>
+            </DialogHeader>
+          </DialogIntro>
+          <DialogIntro delay={0.09}>
+            <DialogFooter className="sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDiscardConfirmOpen(false)}
+              >
+                Keep editing
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleConfirmDiscard}
+              >
+                Discard
+              </Button>
+            </DialogFooter>
+          </DialogIntro>
         </DialogContent>
       </Dialog>
     </>
