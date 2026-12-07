@@ -406,7 +406,6 @@ export function TaskFormDialog({
                         onBlur={() => {
                           if (!isClosingRef.current) field.onBlur()
                         }}
-                        autoFocus
                         placeholder="e.g. Audit API rate-limit headers"
                         className="h-9"
                       />
