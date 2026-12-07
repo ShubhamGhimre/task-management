@@ -143,7 +143,7 @@ export const TaskTable = memo(function TaskTable({
   onStatusChange,
 }: TaskTableProps) {
   return (
-    <div className="hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card md:block">
+    <div className="table-scroll-area hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card md:block">
       <Table
         containerClassName="overflow-visible"
         className="w-full min-w-176 table-fixed"

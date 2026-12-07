@@ -171,3 +171,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+.table-scroll-area {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.table-scroll-area::-webkit-scrollbar {
+  display: none;
+}

@@ -2,10 +2,10 @@
 
 A responsive task dashboard with shareable filters, table/grid views, and optimistic create, edit, and delete flows backed by a browser-local mock API.
 
-**Live demo:** `[add deployed URL here]`
+**Live demo:** https://task-management-sable-six-46.vercel.app/
 
-**Light theme:** ![Dashboard in light theme](docs/screenshots/dashboard-light.png)
-**Dark theme:** ![Dashboard in dark theme](docs/screenshots/dashboard-dark.png)
+**Light theme:** ![Dashboard in light theme](public/light_mode_demo.png)
+**Dark theme:** ![Dashboard in dark theme](public/dark_mode_demo.png)
 
 ## Features
 
@@ -13,10 +13,10 @@ A responsive task dashboard with shareable filters, table/grid views, and optimi
 | --- | --- |
 | Code quality and architecture | Feature-based `src/features/tasks` layers (api, hooks, components), shared UI kit, Zod-derived types, typed API client, route context, no server runtime |
 | React and TypeScript | React 19, typed props/hooks, Zod-inferred domain types, generic `request<T>` with runtime response parsing |
-| API integration and React Query | `queryOptions` + key factory, 30s stale time, 4xx-aware retry, abort signals, `keepPreviousData` pagination, route preloading, optimistic update/delete with rollback |
+| API integration and React Query | `queryOptions` + key factory, 60s stale time, 4xx-aware retry, abort signals, `keepPreviousData` pagination, route preloading, optimistic update/delete with rollback |
 | Form handling and validation | React Hook Form + `zodResolver`, `onTouched` validation, server field errors mapped to fields, dirty-close guard, duplicate/submit guards |
 | Performance and optimization | `memo`/`useCallback`/`useMemo`, `React.lazy` dialog chunk, scoped `useIsFetching` indicators, animation keying, reduced-motion support |
-| Debouncing, throttling, and hooks | 400ms search debounce (`useDebounce`), 2s refresh throttle and 100ms scroll throttle (`useThrottledCallback`), URL-synced filter hook, reducer-based dialog hook |
+| Debouncing, throttling, and hooks | 300ms search debounce (`useDebounce`), 2s refresh throttle and 100ms scroll throttle (`useThrottledCallback`), URL-synced filter hook, reducer-based dialog hook |
 | UI/UX and responsiveness | 320/768/1280 layouts, table on desktop and cards on mobile, skeleton/empty/error/stale states, light/dark themes, ARIA labels, focus-visible rings, toasts |
 | Error handling and edge cases | `ApiError`, query error boundary with reset, route `errorComponent`, 404/422/500 paths, last-row-on-page step-back, page clamping, failure banner if MSW cannot register |
 | Git practices and documentation | Conventional commit history, this README, hosting configs for Vercel and Netlify |
@@ -95,7 +95,7 @@ public/                      service worker, favicon, Netlify redirects
 - **React Query strategy.** `queryKeys.ts` is the only key factory, and `queryOptions()` functions carry keys, fetchers, and per-query settings. Pagination uses `keepPreviousData` so changing pages does not flash a skeleton. The route loader calls `ensureQueryData` so the first render has data, and `throwOnError` feeds the error boundary. Retries are disabled for 4xx (`ApiError.status`) and capped at one retry otherwise. Update/delete use `cancelQueries` + snapshot/rollback + cache/stat patching across all pages, followed by invalidation; create invalidates and resets to page 1 instead, because a newly created task has a server-generated id and ordering position that cannot be patched safely into every cached page.
 - **`useQuery` + `keepPreviousData` for the list, Suspense for users and the dialog.** The list is the primary interactive surface: stale-while-revalidate keeps it usable while filters change, and a throwing query would blank the page on every 500. The assignee list is small, stable, and read once, so `useSuspenseUsers` with a 5-minute stale time is simpler; the heavy form dialog is `React.lazy` with a Suspense fallback so its ~55 KB chunk never loads until a user opens it.
 - **Forms.** `taskFormSchema` (Zod) is the single source of truth for client validation, inferred input/output types, and mock-API validation. `zodResolver` supplies field errors; server-side `ApiError.fieldErrors` are mapped back with `setError` and focus moves to the first invalid field, so the same message appears regardless of which layer rejected the value.
-- **Debounce vs throttle.** `useDebounce(localSearch, 400)` keeps typing responsive while limiting URL/query-key churn and cancelled fetches. `useThrottledCallback` is used on the 2s refresh button (leading edge: immediate feedback, no double refresh) and on 100ms scroll (trailing edge: continuous shadow updates without lag until scrolling stops).
+- **Debounce vs throttle.** `useDebounce(localSearch, 300)` keeps typing responsive while limiting URL/query-key churn and cancelled fetches. `useThrottledCallback` is used on the 2s refresh button (leading edge: immediate feedback, no double refresh) and on 100ms scroll (trailing edge: continuous shadow updates without lag until scrolling stops).
 - **Error handling layers.** `ApiError` carries status and field errors from `http.ts`; route `errorComponent` handles boot failures; `QueryErrorBoundary` combines `QueryErrorResetBoundary` so retry clears the query error state; the form shows a destructive alert for non-field errors plus toasts from mutations; a dismissible banner covers the case where the MSW service worker cannot register at all.
 - **Performance.** `memo` is applied where props are stable (header, stats, results, rows, cards, filters), callbacks are memoized before crossing those boundaries, the user-name map is computed once, and `listKey` isolates row animations. Dialog state lives in its own reducer hook so opening a dialog never re-renders the table.
 - **MSW in production.** The demo has no backend to deploy, so the worker ships with the static bundle and persists data in `localStorage`. In MSW v3 the unhandled-frame option is named `onUnhandledFrame: 'bypass'`; it is the renamed equivalent of `onUnhandledRequest: 'bypass'` in MSW v2. The limitation is that data is per-browser and cannot be shared between users or devices.
@@ -108,4 +108,3 @@ public/                      service worker, favicon, Netlify redirects
 - Offset pagination only: no `useInfiniteQuery`, explicit `gcTime`, or virtualization (page size is 10). Next: infinite lists with `useInfiniteQuery` and windowing for large datasets.
 - Create is invalidate-only rather than optimistic to avoid fabricating server ids; a real API with client-generated ids could make it optimistic.
 - Motion uses Framer Motion `layout` on rows/cards; at much larger scales, CSS-only transitions would be cheaper.
-- A deployed demo URL and real screenshots are placeholders to be filled in after hosting.
