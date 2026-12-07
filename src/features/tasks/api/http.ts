@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ensureMockApiStarted } from '@/lib/mock-api-runtime'
 
 export class ApiError extends Error {
   readonly status: number
@@ -41,6 +42,8 @@ export async function request<T>(
   options: RequestOptions<T> = {},
 ): Promise<T> {
   const { method = 'GET', body, signal, schema } = options
+
+  await ensureMockApiStarted()
 
   const response = await fetch(url, {
     method,

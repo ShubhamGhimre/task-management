@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
   Table,
   TableBody,
@@ -43,9 +43,8 @@ const TaskRow = memo(function TaskRow({
   )
 
   return (
-    <motion.tr
+    <m.tr
       data-slot="table-row"
-      layout={prefersReducedMotion ? false : 'position'}
       initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
@@ -121,7 +120,7 @@ const TaskRow = memo(function TaskRow({
           onDelete={onDeleteTask}
         />
       </TableCell>
-    </motion.tr>
+    </m.tr>
   )
 })
 
@@ -144,9 +143,12 @@ export const TaskTable = memo(function TaskTable({
   onStatusChange,
 }: TaskTableProps) {
   return (
-    <div className="hidden min-w-0 overflow-x-auto rounded-lg border border-border bg-card md:block">
-      <Table className="w-full min-w-176 table-fixed">
-        <TableHeader>
+    <div className="hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card md:block">
+      <Table
+        containerClassName="overflow-visible"
+        className="w-full min-w-176 table-fixed"
+      >
+        <TableHeader className="sticky top-0 z-10 bg-card">
           <TableRow className="h-9 bg-muted/40 hover:bg-muted/40">
             <TableHead className="w-auto pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Task

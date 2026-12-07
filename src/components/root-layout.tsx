@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Outlet } from '@tanstack/react-router'
-import { MotionConfig } from 'framer-motion'
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { Toaster } from '@/components/ui/sonner'
 
 const DevTools = import.meta.env.DEV
@@ -14,13 +14,15 @@ const DevTools = import.meta.env.DEV
 export function RootLayout() {
   return (
     <MotionConfig reducedMotion="user">
-      <Outlet />
-      <Toaster position="bottom-right" richColors closeButton />
-      {DevTools ? (
-        <Suspense fallback={null}>
-          <DevTools />
-        </Suspense>
-      ) : null}
+      <LazyMotion features={domAnimation}>
+        <Outlet />
+        <Toaster position="bottom-right" richColors closeButton />
+        {DevTools ? (
+          <Suspense fallback={null}>
+            <DevTools />
+          </Suspense>
+        ) : null}
+      </LazyMotion>
     </MotionConfig>
   )
 }

@@ -8,6 +8,16 @@
       content="A responsive task dashboard with filters, sorting, table and grid views, and optimistic task management."
     />
     <meta name="theme-color" content="#09090b" />
+    <script>
+      try {
+        document.documentElement.classList.toggle(
+          'dark',
+          localStorage.getItem('ui-theme') === 'dark',
+        )
+      } catch {
+        // Keep the light default when local storage is unavailable.
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>Task Dashboard — Sprint Queue &amp; Backlog Triage</title>
   </head>

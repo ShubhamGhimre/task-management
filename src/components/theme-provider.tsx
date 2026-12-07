@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
-export type Theme = 'light' | 'dark' | 'system'
+export type Theme = 'light' | 'dark'
 
 interface ThemeContextValue {
   theme: Theme
@@ -14,21 +14,18 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 function getStoredTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+    if (stored === 'light' || stored === 'dark') {
       return stored
     }
   } catch {
     // Ignore storage access errors (e.g., private browsing or restricted contexts).
   }
-  return 'system'
+  return 'light'
 }
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const isDark = theme === 'dark' || (theme === 'system' && prefersDark)
-
-  root.classList.toggle('dark', isDark)
+  root.classList.toggle('dark', theme === 'dark')
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -36,14 +33,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyThemeClass(theme)
-
-    if (theme !== 'system') return
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handleChange = () => applyThemeClass('system')
-
-    mediaQuery.addEventListener('change', handleChange)
-    return () => mediaQuery.removeEventListener('change', handleChange)
   }, [theme])
 
   const setTheme = (nextTheme: Theme) => {

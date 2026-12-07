@@ -69,7 +69,7 @@ export const TaskFilters = memo(function TaskFilters({
   const [localSearch, setLocalSearch] = useState(search)
   const [syncedSearch, setSyncedSearch] = useState(search)
   const latestSearch = useRef(search)
-  const debouncedSearch = useDebounce(localSearch, 400)
+  const debouncedSearch = useDebounce(localSearch, 300)
 
   if (search !== syncedSearch) {
     setSyncedSearch(search)

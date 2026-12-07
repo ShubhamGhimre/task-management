@@ -18,6 +18,8 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   build: {
+    target: 'es2020',
+    cssCodeSplit: true,
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -35,12 +37,16 @@ export default defineConfig({
               test: /node_modules[\\/]framer-motion[\\/]/,
             },
             {
-              name: 'msw-vendor',
-              test: /node_modules[\\/](msw|@mswjs)[\\/]/,
+              name: 'form-vendor',
+              test: /node_modules[\\/](react-hook-form|@hookform)[\\/]/,
+            },
+            {
+              name: 'validation-vendor',
+              test: /node_modules[\\/]zod[\\/]/,
             },
             {
               name: 'ui-vendor',
-              test: /node_modules[\\/](@base-ui|lucide-react|sonner|date-fns|zod)[\\/]/,
+              test: /node_modules[\\/](@base-ui|lucide-react|sonner|date-fns)[\\/]/,
             },
           ],
         },

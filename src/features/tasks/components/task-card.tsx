@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 import { cn } from 'cn'
 import type { TaskStatus, TaskWithAssignee } from '../types'
 import { getTaskDueDate } from '../utils'
@@ -35,8 +35,7 @@ export const TaskCard = memo(function TaskCard({
   )
 
   return (
-    <motion.article
-      layout={!prefersReducedMotion}
+    <m.article
       initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
@@ -99,6 +98,6 @@ export const TaskCard = memo(function TaskCard({
           </span>
         </span>
       </div>
-    </motion.article>
+    </m.article>
   )
 })
