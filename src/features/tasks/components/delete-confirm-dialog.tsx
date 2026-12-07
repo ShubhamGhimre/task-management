@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { LoaderCircle } from 'lucide-react'
+import { DialogIntro } from '@/components/dialog-intro'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -57,21 +58,24 @@ export function DeleteConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
-        <DialogHeader className="gap-1.5">
-          <DialogTitle className="text-base font-semibold">
-            Delete task
-          </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
-            This will permanently remove{' '}
-            <span className="font-medium text-foreground">
-              <span className="wrap-break-word">
-                {task?.title ? `"${task.title}"` : 'this task'}
+        <DialogIntro delay={0.03}>
+          <DialogHeader className="gap-1.5">
+            <DialogTitle className="text-base font-semibold">
+              Delete task
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              This will permanently remove{' '}
+              <span className="font-medium text-foreground">
+                <span className="wrap-break-word">
+                  {task?.title ? `"${task.title}"` : 'this task'}
+                </span>
               </span>
-            </span>
-            . This action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
+              . This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+        </DialogIntro>
 
+        <DialogIntro delay={0.09}>
         <DialogFooter className="sm:justify-end">
           <Button
             type="button"
@@ -92,6 +96,7 @@ export function DeleteConfirmDialog({
             Delete
           </Button>
         </DialogFooter>
+        </DialogIntro>
       </DialogContent>
     </Dialog>
   )

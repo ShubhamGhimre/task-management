@@ -1,4 +1,5 @@
 import { Calendar, Clock, Pencil, Trash2 } from 'lucide-react'
+import { DialogIntro } from '@/components/dialog-intro'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -38,25 +39,28 @@ export function TaskDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="gap-2 pr-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={task.status} />
-            <PriorityBadge priority={task.priority} />
-            {dueDate.overdue && (
-              <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
-                Overdue
-              </span>
-            )}
-          </div>
-          <DialogTitle className="text-base leading-snug font-semibold text-foreground break-words">
-            {task.title}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Full details for {task.title}
-          </DialogDescription>
-        </DialogHeader>
+        <DialogIntro delay={0.03}>
+          <DialogHeader className="gap-2 pr-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={task.status} />
+              <PriorityBadge priority={task.priority} />
+              {dueDate.overdue && (
+                <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
+                  Overdue
+                </span>
+              )}
+            </div>
+            <DialogTitle className="text-base leading-snug font-semibold text-foreground break-words">
+              {task.title}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Full details for {task.title}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogIntro>
 
-        <div className="space-y-4 py-1">
+        <DialogIntro delay={0.08}>
+          <div className="space-y-4 py-1">
           <div className="space-y-1.5">
             <h3 className="text-xs font-medium text-muted-foreground">
               Description
@@ -105,8 +109,10 @@ export function TaskDetailDialog({
             </div>
           </dl>
         </div>
+        </DialogIntro>
 
-        <DialogFooter className="sm:justify-between">
+        <DialogIntro delay={0.14}>
+          <DialogFooter className="sm:justify-between">
           <Button
             type="button"
             variant="destructive"
@@ -143,6 +149,7 @@ export function TaskDetailDialog({
             </Button>
           </div>
         </DialogFooter>
+        </DialogIntro>
       </DialogContent>
     </Dialog>
   )

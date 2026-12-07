@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { m, useReducedMotion } from 'framer-motion'
 import { LayoutGrid, LayoutList, RotateCcw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,6 +67,7 @@ export const TaskFilters = memo(function TaskFilters({
   onViewModeChange,
   hasActiveFilters = false,
 }: TaskFiltersProps) {
+  const prefersReducedMotion = useReducedMotion()
   const [localSearch, setLocalSearch] = useState(search)
   const [syncedSearch, setSyncedSearch] = useState(search)
   const latestSearch = useRef(search)
@@ -87,14 +89,21 @@ export const TaskFilters = memo(function TaskFilters({
   }, [debouncedSearch, onSearchChange])
 
   return (
-    <section
+    <m.section
       aria-label="Task filters"
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.3,
+        delay: prefersReducedMotion ? 0 : 0.16,
+        ease: [0.16, 1, 0.3, 1],
+      }}
       className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="relative w-full min-w-0 lg:max-w-64 lg:flex-1">
+      <div className="group relative w-full min-w-0 lg:max-w-64 lg:flex-1">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-foreground"
         />
         <Input
           type="search"
@@ -142,7 +151,7 @@ export const TaskFilters = memo(function TaskFilters({
           disabled={!hasActiveFilters}
           className="h-9 w-full shrink-0 px-2.5 text-muted-foreground hover:text-foreground md:w-auto"
         >
-          <RotateCcw className="size-3.5" />
+          <RotateCcw className="size-3.5 transition-transform duration-200 group-hover/button:-rotate-45 motion-reduce:transform-none" />
           Reset
         </Button>
 
@@ -185,6 +194,6 @@ export const TaskFilters = memo(function TaskFilters({
           </Button>
         </div>
       </div>
-    </section>
+    </m.section>
   )
 })
