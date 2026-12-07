@@ -55,9 +55,6 @@ function findCachedTask(
   queryClient: QueryClient,
   taskId: string,
 ): Task | undefined {
-  const detail = queryClient.getQueryData<Task>(queryKeys.tasks.detail(taskId))
-  if (detail) return detail
-
   const listQueries = queryClient.getQueriesData<PaginatedTasks>({
     queryKey: queryKeys.tasks.lists(),
   })
@@ -172,12 +169,6 @@ export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
         ),
       }))
 
-      queryClient.setQueryData<Task>(queryKeys.tasks.detail(id), (existing) =>
-        existing
-          ? { ...existing, ...values, updatedAt: optimisticUpdatedAt }
-          : existing,
-      )
-
       patchTaskStats(queryClient, previousTask, {
         status: values.status,
         dueDate: values.dueDate,
@@ -196,11 +187,8 @@ export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
         toast.error(getApiErrorMessage(error, 'Failed to update task'))
       }
     },
-    onSettled: (_data, _error, variables) => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() })
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.tasks.detail(variables.id),
-      })
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.stats() })
     },
   })
@@ -254,11 +242,10 @@ export function useDeleteTask() {
 
       return { snapshot }
     },
-    onSuccess: (_data, id) => {
+    onSuccess: () => {
       toast.success('Task deleted')
-      queryClient.removeQueries({ queryKey: queryKeys.tasks.detail(id) })
     },
-    onError: (error, id, context) => {
+    onError: (error, _id, context) => {
       rollbackTaskCaches(queryClient, context?.snapshot)
 
       if (context?.previousPage) {
@@ -270,7 +257,6 @@ export function useDeleteTask() {
       }
 
       if (handleNotFoundError(error)) {
-        queryClient.removeQueries({ queryKey: queryKeys.tasks.detail(id) })
         return
       }
 

@@ -1,4 +1,4 @@
-export { useTask, useTasks, useTaskStats } from './use-tasks'
+export { useTasks, useTaskStats } from './use-tasks'
 export { useUsers, useSuspenseUsers } from './use-users'
 export { useDebounce } from './use-debounce'
 export { useTaskDialogs, type TaskDialogsState } from './use-task-dialogs'

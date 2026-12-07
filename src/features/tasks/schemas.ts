@@ -83,6 +83,16 @@ export type TaskPriority = z.infer<typeof taskPrioritySchema>
 export type Task = z.infer<typeof taskSchema>
 export type TaskFormValues = z.infer<typeof taskFormSchema>
 export type TaskFilters = z.infer<typeof taskFiltersSchema>
+
+export const DEFAULT_FILTERS: TaskFilters = {
+  search: '',
+  status: 'all',
+  priority: 'all',
+  sortBy: 'createdAt',
+  order: 'desc',
+  page: 1,
+  pageSize: 10,
+}
 export type PaginatedTasks = z.infer<typeof paginatedTasksSchema>
 export type User = z.infer<typeof userSchema>
 export type TaskStats = z.infer<typeof taskStatsSchema>

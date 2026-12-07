@@ -47,16 +47,6 @@ export async function getTaskStats(signal?: AbortSignal): Promise<TaskStats> {
   })
 }
 
-export async function getTask(
-  id: string,
-  signal?: AbortSignal,
-): Promise<Task> {
-  return request(`/api/tasks/${encodeURIComponent(id)}`, {
-    signal,
-    schema: taskSchema,
-  })
-}
-
 export async function createTask(values: TaskFormValues): Promise<Task> {
   return request('/api/tasks', {
     method: 'POST',

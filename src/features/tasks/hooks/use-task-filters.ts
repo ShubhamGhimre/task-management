@@ -1,23 +1,13 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Route } from '@/routes'
-import type { TaskFilters } from '../schemas'
-
-const DEFAULT_FILTERS: TaskFilters = {
-  search: '',
-  status: 'all',
-  priority: 'all',
-  sortBy: 'createdAt',
-  order: 'desc',
-  page: 1,
-  pageSize: 10,
-}
+import { DEFAULT_FILTERS, type TaskFilters } from '../schemas'
 
 type FilterKey = keyof TaskFilters
 
 export function useTaskFilters() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const simulateError = import.meta.env.DEV && search.simulateError === 1
+  const simulateError = search.simulateError === 1
   const filters = useMemo<TaskFilters>(
     () => ({
       search: search.search,
@@ -71,13 +61,6 @@ export function useTaskFilters() {
   const clearFilters = useCallback(() => {
     void navigate({ search: DEFAULT_FILTERS, replace: true })
   }, [navigate])
-
-  useEffect(() => {
-    if (import.meta.env.DEV || !window.location.search.includes('simulateError')) {
-      return
-    }
-    void navigate({ search: filters, replace: true })
-  }, [filters, navigate])
 
   const hasActiveFilters =
     filters.search !== DEFAULT_FILTERS.search ||

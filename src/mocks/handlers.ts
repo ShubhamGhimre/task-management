@@ -160,18 +160,6 @@ export const handlers = [
     return HttpResponse.json(payload)
   }),
 
-  http.get('/api/tasks/:id', async ({ params }) => {
-    await delay(randomLatencyMs())
-
-    const id = String(params.id)
-    const task = mockDb.getTaskById(id)
-    if (!task) {
-      return HttpResponse.json({ message: 'Task not found' }, { status: 404 })
-    }
-
-    return HttpResponse.json(task)
-  }),
-
   http.post('/api/tasks', async ({ request }) => {
     await delay(randomLatencyMs())
 

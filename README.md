@@ -57,7 +57,6 @@ MSW intercepts `/api/*` in the browser. Static files (`mockServiceWorker.js`, `f
 | --- | --- | --- |
 | GET | `/api/tasks` | Filtered, sorted, paginated list (`search`, `status`, `priority`, `sortBy`, `order`, `page`, `pageSize`) |
 | GET | `/api/tasks/stats` | Total, in-progress, overdue, and done counts |
-| GET | `/api/tasks/:id` | Single task detail (404 when missing) |
 | GET | `/api/users` | Assignee list |
 | POST | `/api/tasks` | Create task (201, or 422 on validation/duplicate) |
 | PATCH | `/api/tasks/:id` | Update task (or 404/422) |
@@ -67,7 +66,7 @@ Demo triggers (all builds):
 
 - A title that duplicates an existing task (case-insensitive, trimmed) returns **422** with a `title` field error.
 - A title containing the word **fail** returns **500** to preview mutation error handling.
-- Appending `?simulateError=1` to the dashboard URL forces the list request to return **500** and shows the retryable error state. It is stripped from the URL by the router but kept in the query key while active.
+- Appending `?simulateError=1` to the dashboard URL forces the list request to return **500** and shows the retryable error state. The flag stays in the URL so the failure is reproducible on refresh; remove it to recover.
 
 Data is seeded on first load and then persisted per browser in `localStorage` under `task-dashboard-mock-db-v1`. To reset: remove the key in browser DevTools (Application → Local Storage) or run `localStorage.removeItem('task-dashboard-mock-db-v1')` in the console, then reload. Each browser has its own independent copy; there is no shared server.
 

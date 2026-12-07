@@ -3,21 +3,10 @@ import {
   stripSearchParams,
 } from '@tanstack/react-router'
 import { z } from 'zod'
-import { taskFiltersSchema } from '@/features/tasks/schemas'
+import { DEFAULT_FILTERS, taskFiltersSchema } from '@/features/tasks/schemas'
 import { tasksQueryOptions, usersQueryOptions } from '@/features/tasks/api/queries'
 import { RouteError, RoutePending } from '@/components/route-states'
-import type { TaskFilters } from '@/features/tasks/schemas'
 import { DashboardPage } from '@/features/tasks/components/dashboard-page'
-
-const DEFAULT_FILTERS: TaskFilters = {
-  search: '',
-  status: 'all',
-  priority: 'all',
-  sortBy: 'createdAt',
-  order: 'desc',
-  page: 1,
-  pageSize: 10,
-}
 
 const DEFAULT_ROUTE_SEARCH = {
   ...DEFAULT_FILTERS,
@@ -39,7 +28,7 @@ export const Route = createFileRoute('/')({
   },
   loaderDeps: ({ search }) => ({
     ...search,
-    simulateError: import.meta.env.DEV && search.simulateError === 1,
+    simulateError: search.simulateError === 1,
   }),
   loader: async ({ context, deps, cause }) => {
     const tasksPromise = context.queryClient.ensureQueryData(
