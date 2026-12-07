@@ -62,15 +62,19 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Task Dashboard
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Track team priorities, due dates, and progress across active
-              workstreams.
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6">
+        <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+                Task Dashboard
+              </h1>
+              <span className="inline-flex items-center rounded-md border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
+                {SAMPLE_TASKS.length} tasks
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Active sprint queue and backlog triage
             </p>
           </div>
 
@@ -90,18 +94,18 @@ export function DashboardPage() {
         {/* TODO: Remove temporary dev-only state toggle once real data fetching is implemented. */}
         <div
           aria-label="Preview UI states"
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2.5"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2"
         >
-          <span className="text-xs font-medium text-muted-foreground">
-            Dev state preview (TODO: remove):
+          <span className="font-mono text-[11px] text-muted-foreground">
+            State preview (TODO: remove):
           </span>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             {PREVIEW_STATES.map((state) => (
               <Button
                 key={state.value}
                 type="button"
                 size="xs"
-                variant={previewState === state.value ? 'default' : 'outline'}
+                variant={previewState === state.value ? 'default' : 'ghost'}
                 onClick={() => setPreviewState(state.value)}
               >
                 {state.label}
@@ -128,14 +132,14 @@ export function DashboardPage() {
         {previewState === 'error' && <ErrorState />}
 
         {previewState === 'loaded' && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <TaskTable
               tasks={SAMPLE_TASKS}
               onEditTask={handleOpenEdit}
               onDeleteTask={handleOpenDelete}
             />
 
-            <div className="space-y-3 md:hidden">
+            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card md:hidden">
               {SAMPLE_TASKS.map((task, index) => (
                 <TaskCard
                   key={task.id}

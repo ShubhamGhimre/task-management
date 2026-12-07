@@ -24,19 +24,26 @@ export function DeleteConfirmDialog({
 }: DeleteConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Delete task</DialogTitle>
-          <DialogDescription>
-            Are you sure you want to delete{' '}
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader className="gap-1.5">
+          <DialogTitle className="text-base font-semibold">
+            Delete task
+          </DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+            This will permanently remove{' '}
+            {task?.id && (
+              <span className="font-mono text-[11px] text-foreground">
+                {task.id}
+              </span>
+            )}{' '}
             <span className="font-medium text-foreground">
               {task?.title ? `"${task.title}"` : 'this task'}
             </span>
-            ? This action cannot be undone.
+            . This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter>
+        <DialogFooter className="sm:justify-end">
           <Button
             type="button"
             variant="outline"

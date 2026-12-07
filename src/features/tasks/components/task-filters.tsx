@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { RotateCcw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -31,8 +31,8 @@ const PRIORITY_ITEMS: Record<TaskPriority | 'all', string> = {
 }
 
 const SORT_ITEMS: Record<TaskSortOption, string> = {
-  dueDate_asc: 'Due date (asc)',
-  dueDate_desc: 'Due date (desc)',
+  dueDate_asc: 'Due date (soonest)',
+  dueDate_desc: 'Due date (latest)',
   createdAt_desc: 'Created (newest)',
   createdAt_asc: 'Created (oldest)',
 }
@@ -63,27 +63,30 @@ export function TaskFilters({
   return (
     <section
       aria-label="Task filters"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4 lg:flex-row lg:items-center"
+      className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between"
     >
-      <div className="relative flex-1 min-w-0">
-        <label htmlFor="task-search" className="sr-only">
-          Search tasks
-        </label>
+      <div className="relative w-full md:max-w-xs">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
         />
         <Input
-          id="task-search"
           type="search"
+          aria-label="Filter tasks"
           value={search}
           onChange={(event) => onSearchChange?.(event.target.value)}
-          placeholder="Search tasks by title or assignee..."
-          className="pl-8"
+          placeholder="Filter tasks..."
+          className="h-9 bg-card pr-8 pl-8 text-sm"
         />
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline-block"
+        >
+          /
+        </kbd>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:items-center">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center">
         <Select
           value={status}
           items={STATUS_ITEMS}
@@ -91,7 +94,10 @@ export function TaskFilters({
             if (value) onStatusChange?.(value as TaskStatus | 'all')
           }}
         >
-          <SelectTrigger aria-label="Filter by status" className="w-full lg:w-36">
+          <SelectTrigger
+            aria-label="Filter by status"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-34"
+          >
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -112,7 +118,7 @@ export function TaskFilters({
         >
           <SelectTrigger
             aria-label="Filter by priority"
-            className="w-full lg:w-36"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-34"
           >
             <SelectValue placeholder="All priorities" />
           </SelectTrigger>
@@ -132,7 +138,10 @@ export function TaskFilters({
             if (value) onSortChange?.(value as TaskSortOption)
           }}
         >
-          <SelectTrigger aria-label="Sort tasks" className="w-full lg:w-44">
+          <SelectTrigger
+            aria-label="Sort tasks"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-44"
+          >
             <SelectValue placeholder="Sort by" />
           </SelectTrigger>
           <SelectContent>
@@ -143,18 +152,17 @@ export function TaskFilters({
             ))}
           </SelectContent>
         </Select>
-      </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="default"
-        onClick={onClearFilters}
-        className="w-full lg:w-auto"
-      >
-        <X className="size-4" />
-        Clear filters
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onClearFilters}
+          className="h-9 w-full px-2.5 text-muted-foreground hover:text-foreground md:w-auto"
+        >
+          <RotateCcw className="size-3.5" />
+          Reset
+        </Button>
+      </div>
     </section>
   )
 }

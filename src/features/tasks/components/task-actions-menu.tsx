@@ -27,22 +27,23 @@ export function TaskActionsMenu({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${task.title}`}
+            className="size-7 text-muted-foreground hover:text-foreground"
+            aria-label={`Actions for ${task.id}: ${task.title}`}
           />
         }
       >
         <MoreHorizontal className="size-4" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="min-w-32">
         <DropdownMenuItem onClick={() => onEdit(task)}>
-          <Pencil className="size-4" />
+          <Pencil className="size-3.5" />
           Edit
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onClick={() => onDelete(task)}
         >
-          <Trash2 className="size-4" />
+          <Trash2 className="size-3.5" />
           Delete
         </DropdownMenuItem>
       </DropdownMenuContent>

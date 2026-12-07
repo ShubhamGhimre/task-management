@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion'
-import { AlertCircle } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   Table,
   TableBody,
@@ -14,6 +13,7 @@ import { formatTaskDate, isTaskOverdue } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
 import { TaskActionsMenu } from './task-actions-menu'
+import { UserAvatar } from './user-avatar'
 
 interface TaskTableProps {
   tasks: Task[]
@@ -26,42 +26,68 @@ export function TaskTable({
   onEditTask,
   onDeleteTask,
 }: TaskTableProps) {
+  const prefersReducedMotion = useReducedMotion()
+
   return (
-    <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-      <Table>
+    <div className="hidden overflow-hidden rounded-lg border border-border bg-card md:block">
+      <Table className="w-full table-fixed">
         <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="w-[42%] pl-4">Task</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Due Date</TableHead>
-            <TableHead>Assignee</TableHead>
-            <TableHead className="w-14 pr-4 text-right">
+          <TableRow className="h-9 bg-muted/40 hover:bg-muted/40">
+            <TableHead className="w-24 pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              ID
+            </TableHead>
+            <TableHead className="w-auto text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Task
+            </TableHead>
+            <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Status
+            </TableHead>
+            <TableHead className="w-24 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Priority
+            </TableHead>
+            <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Due Date
+            </TableHead>
+            <TableHead className="w-40 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Assignee
+            </TableHead>
+            <TableHead className="w-11 pr-3 text-right">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="divide-y divide-border">
           {tasks.map((task, index) => {
             const overdue = isTaskOverdue(task)
+            const isDone = task.status === 'done'
 
             return (
               <motion.tr
                 key={task.id}
                 data-slot="table-row"
-                initial={{ opacity: 0, y: 6 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  duration: 0.18,
-                  delay: Math.min(index * 0.025, 0.2),
-                  ease: 'easeOut',
+                  duration: prefersReducedMotion ? 0 : 0.16,
+                  delay: prefersReducedMotion
+                    ? 0
+                    : Math.min(index * 0.015, 0.12),
+                  ease: [0.16, 1, 0.3, 1],
                 }}
-                className="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50"
+                className="transition-colors hover:bg-muted/40 has-aria-expanded:bg-muted/40"
               >
-                <TableCell className="max-w-xs pl-4 lg:max-w-md">
+                <TableCell className="py-2.5 pr-2 pl-3.5 align-middle">
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {task.id}
+                  </span>
+                </TableCell>
+                <TableCell className="py-2.5 pr-3 align-middle">
                   <div className="min-w-0 space-y-0.5">
                     <p
-                      className="truncate font-medium text-foreground"
+                      className={cn(
+                        'truncate text-sm font-medium leading-snug',
+                        isDone ? 'text-muted-foreground' : 'text-foreground',
+                      )}
                       title={task.title}
                     >
                       {task.title}
@@ -74,37 +100,40 @@ export function TaskTable({
                     </p>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2 py-2.5 align-middle">
                   <StatusBadge status={task.status} />
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2 py-2.5 align-middle">
                   <PriorityBadge priority={task.priority} />
                 </TableCell>
-                <TableCell>
+                <TableCell className="px-2 py-2.5 align-middle">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 text-sm',
+                      'font-mono text-xs tabular-nums',
                       overdue
                         ? 'font-medium text-destructive'
                         : 'text-muted-foreground',
                     )}
                   >
-                    {overdue && (
-                      <AlertCircle
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0"
-                      />
-                    )}
-                    <span>{formatTaskDate(task.dueDate)}</span>
-                    {overdue && <span className="sr-only">(Overdue)</span>}
+                    {formatTaskDate(task.dueDate)}
+                    {overdue && <span className="sr-only"> (Overdue)</span>}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm text-foreground">
-                  <span className="block max-w-36 truncate" title={task.assignedUser}>
-                    {task.assignedUser}
-                  </span>
+                <TableCell className="px-2 py-2.5 align-middle">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <UserAvatar
+                      name={task.assignedUser}
+                      className="size-5 text-[10px]"
+                    />
+                    <span
+                      className="truncate text-xs text-foreground"
+                      title={task.assignedUser}
+                    >
+                      {task.assignedUser}
+                    </span>
+                  </div>
                 </TableCell>
-                <TableCell className="pr-4 text-right">
+                <TableCell className="py-2.5 pr-3 pl-1 text-right align-middle">
                   <TaskActionsMenu
                     task={task}
                     onEdit={onEditTask}

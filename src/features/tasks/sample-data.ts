@@ -10,10 +10,10 @@ export const ASSIGNABLE_USERS = [
 
 export const SAMPLE_TASKS: Task[] = [
   {
-    id: 'task-1',
-    title: 'Audit API rate-limiting headers across public endpoints',
+    id: 'TSK-101',
+    title: 'Audit API rate-limit headers on public gateway routes',
     description:
-      'Verify X-RateLimit-* headers and retry-after intervals across gateway routes before the v2 partner launch.',
+      'Verify X-RateLimit-* headers and retry-after intervals before the v2 partner launch.',
     status: 'in_progress',
     priority: 'high',
     dueDate: '2026-12-03',
@@ -21,10 +21,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-22T09:15:00Z',
   },
   {
-    id: 'task-2',
-    title: 'Design empty and error states for billing portal',
+    id: 'TSK-102',
+    title: 'Add empty and retry fallbacks for billing portal',
     description:
-      'Create accessible fallback views for failed invoice fetches and accounts with no active subscriptions.',
+      'Handle failed invoice fetches and accounts without an active workspace subscription.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-11',
@@ -32,10 +32,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-26T14:30:00Z',
   },
   {
-    id: 'task-3',
-    title: 'Migrate legacy webhook signing secrets to rotated keys',
+    id: 'TSK-103',
+    title: 'Rotate webhook HMAC signing secrets across EU cluster',
     description:
-      'Generate dual-valid HMAC keys and notify integration partners 72 hours ahead of cutover.',
+      'Provision dual-valid keys and notify integration partners 72 hours ahead of cutover.',
     status: 'todo',
     priority: 'high',
     dueDate: '2026-12-05',
@@ -43,10 +43,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-28T11:00:00Z',
   },
   {
-    id: 'task-4',
-    title: 'Publish Q4 sprint retrospective notes to team wiki',
+    id: 'TSK-104',
+    title: 'Publish Q4 sprint retrospective notes',
     description:
-      'Summarize velocity trends, incident follow-ups, and Q1 engineering tooling priorities.',
+      'Document velocity trends, incident follow-ups, and Q1 developer tooling priorities.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-12-01',
@@ -54,11 +54,11 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-20T16:45:00Z',
   },
   {
-    id: 'task-5',
+    id: 'TSK-105',
     title:
       'Investigate intermittent WebSocket reconnection backoff regression on mobile Safari when switching between cellular and corporate Wi-Fi networks',
     description:
-      'Users on iOS 19 report stale presence indicators after backgrounding the dashboard tab for more than 45 seconds. Reproduce with network throttling enabled, inspect exponential jitter calculations in the transport layer, and ensure pending optimistic updates reconcile cleanly once connectivity resumes.',
+      'Users on iOS 19 report stale presence indicators after backgrounding the tab for more than 45 seconds. Reproduce with throttling enabled, inspect exponential jitter math, and reconcile pending optimistic updates on reconnect.',
     status: 'in_progress',
     priority: 'high',
     dueDate: '2026-11-30',
@@ -66,10 +66,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-24T08:20:00Z',
   },
   {
-    id: 'task-6',
-    title: 'Add keyboard shortcut cheatsheet modal',
+    id: 'TSK-106',
+    title: 'Implement keyboard shortcut cheatsheet modal',
     description:
-      'Support ? shortcut to open quick navigation reference without interfering with text inputs.',
+      'Bind ? shortcut for quick navigation reference without capturing input focus.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-18',
@@ -77,10 +77,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-12-01T10:10:00Z',
   },
   {
-    id: 'task-7',
-    title: 'Review PostgreSQL composite index for task search queries',
+    id: 'TSK-107',
+    title: 'Benchmark GIN trigram index for task search queries',
     description:
-      'Compare sequential scan vs GIN trigram index timings on 250k synthetic task records.',
+      'Compare sequential scan vs trigram index timings across 250k synthetic task rows.',
     status: 'done',
     priority: 'medium',
     dueDate: '2026-12-06',
@@ -88,8 +88,8 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-11-29T13:05:00Z',
   },
   {
-    id: 'task-8',
-    title: 'Configure automated weekly CSV export for ops team',
+    id: 'TSK-108',
+    title: 'Automate weekly CSV export for operations',
     description:
       'Include task status, assignee, priority, and completion timestamps in UTC ISO format.',
     status: 'in_progress',
@@ -99,10 +99,10 @@ export const SAMPLE_TASKS: Task[] = [
     createdAt: '2026-12-02T15:40:00Z',
   },
   {
-    id: 'task-9',
-    title: 'Update onboarding checklist for new frontend engineers',
+    id: 'TSK-109',
+    title: 'Update frontend onboarding checklist',
     description:
-      'Document local MSW setup, Tailwind v4 semantic tokens, and Playwright smoke-test commands.',
+      'Document local MSW setup, semantic design tokens, and Playwright smoke-test commands.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-22',

@@ -36,9 +36,9 @@ export function TaskPagination({
   }
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-border pt-4 sm:flex-row">
-      <p className="text-xs text-muted-foreground sm:text-sm">
-        Showing {startItem}-{endItem} of {totalItems} tasks
+    <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
+      <p className="text-xs tabular-nums text-muted-foreground">
+        Showing {startItem}–{endItem} of {totalItems} tasks
       </p>
 
       <Pagination className="mx-0 w-auto">
@@ -60,6 +60,7 @@ export function TaskPagination({
                 href={`#page-${page}`}
                 isActive={page === currentPage}
                 onClick={(event) => handlePageClick(event, page)}
+                className="tabular-nums"
               >
                 {page}
               </PaginationLink>

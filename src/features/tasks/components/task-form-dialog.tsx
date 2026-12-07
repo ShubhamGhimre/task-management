@@ -46,12 +46,17 @@ interface FormFieldSlotProps {
 
 function FormFieldSlot({ id, label, error, children }: FormFieldSlotProps) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="space-y-1">
+      <Label
+        htmlFor={id}
+        className="text-xs font-medium text-muted-foreground"
+      >
+        {label}
+      </Label>
       {children}
       <p
         aria-live="polite"
-        className="min-h-4 text-xs text-destructive"
+        className="min-h-4 text-[11px] text-destructive"
       >
         {error ?? ''}
       </p>
@@ -78,15 +83,20 @@ export function TaskFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? 'Edit Task' : 'Create New Task'}
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="gap-1">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <span>{isEdit ? 'Edit task' : 'New task'}</span>
+            {isEdit && task?.id && (
+              <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-normal tabular-nums text-muted-foreground">
+                {task.id}
+              </span>
+            )}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs text-muted-foreground">
             {isEdit
-              ? 'Update the task details below and save your changes.'
-              : 'Fill out the fields below to add a new task to the dashboard.'}
+              ? 'Modify task metadata and save changes.'
+              : 'Create a task with status, priority, and assignee.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -97,14 +107,15 @@ export function TaskFormDialog({
             onSave?.()
             onOpenChange(false)
           }}
-          className="space-y-1"
+          className="space-y-1 pt-1"
         >
           <FormFieldSlot id="task-title" label="Title">
             <Input
               id="task-title"
               name="title"
               defaultValue={isEdit ? (task?.title ?? '') : ''}
-              placeholder="e.g. Review API rate limits"
+              placeholder="e.g. Audit API rate-limit headers"
+              className="h-9"
             />
           </FormFieldSlot>
 
@@ -114,7 +125,8 @@ export function TaskFormDialog({
               name="description"
               rows={3}
               defaultValue={isEdit ? (task?.description ?? '') : ''}
-              placeholder="Add relevant context, links, or acceptance criteria..."
+              placeholder="Scope, acceptance criteria, or technical notes..."
+              className="text-sm"
             />
           </FormFieldSlot>
 
@@ -124,7 +136,10 @@ export function TaskFormDialog({
                 defaultValue={isEdit ? (task?.status ?? 'todo') : 'todo'}
                 items={STATUS_OPTIONS}
               >
-                <SelectTrigger id="task-status" className="w-full">
+                <SelectTrigger
+                  id="task-status"
+                  className="h-9 w-full data-[size=default]:h-9"
+                >
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -142,7 +157,10 @@ export function TaskFormDialog({
                 defaultValue={isEdit ? (task?.priority ?? 'medium') : 'medium'}
                 items={PRIORITY_OPTIONS}
               >
-                <SelectTrigger id="task-priority" className="w-full">
+                <SelectTrigger
+                  id="task-priority"
+                  className="h-9 w-full data-[size=default]:h-9"
+                >
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,22 +175,26 @@ export function TaskFormDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
-            <FormFieldSlot id="task-due-date" label="Due Date">
+            <FormFieldSlot id="task-due-date" label="Due date">
               <Input
                 id="task-due-date"
                 name="dueDate"
                 type="date"
                 defaultValue={isEdit ? (task?.dueDate ?? '') : ''}
+                className="h-9 font-mono text-xs tabular-nums"
               />
             </FormFieldSlot>
 
-            <FormFieldSlot id="task-assignee" label="Assigned User">
+            <FormFieldSlot id="task-assignee" label="Assignee">
               <Select
                 defaultValue={isEdit ? (task?.assignedUser ?? '') : ''}
                 items={USER_OPTIONS}
               >
-                <SelectTrigger id="task-assignee" className="w-full">
-                  <SelectValue placeholder="Select team member" />
+                <SelectTrigger
+                  id="task-assignee"
+                  className="h-9 w-full data-[size=default]:h-9"
+                >
+                  <SelectValue placeholder="Select assignee" />
                 </SelectTrigger>
                 <SelectContent>
                   {ASSIGNABLE_USERS.map((user) => (
@@ -185,7 +207,7 @@ export function TaskFormDialog({
             </FormFieldSlot>
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="mt-2 sm:justify-end">
             <Button
               type="button"
               variant="outline"

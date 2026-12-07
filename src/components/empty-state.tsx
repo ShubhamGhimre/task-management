@@ -1,4 +1,4 @@
-import { ClipboardList, Plus, SearchX, X } from 'lucide-react'
+import { ClipboardList, Plus, RotateCcw, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface EmptyStateProps {
@@ -16,30 +16,30 @@ export function EmptyState({
   const Icon = isNoResults ? SearchX : ClipboardList
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Icon aria-hidden="true" className="size-6" />
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
+      <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground">
+        <Icon aria-hidden="true" className="size-5" />
       </div>
 
-      <h2 className="text-base font-medium text-foreground">
-        {isNoResults ? 'No matching tasks found' : 'No tasks yet'}
+      <h2 className="text-sm font-medium text-foreground">
+        {isNoResults ? 'No matching tasks' : 'No tasks in queue'}
       </h2>
 
-      <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+      <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
         {isNoResults
-          ? 'No results match your current search or filter selections. Try adjusting or clearing your filters.'
-          : 'Get started by creating your first task to track priorities, due dates, and assignees.'}
+          ? 'Try adjusting your search or filter criteria.'
+          : 'Create a task to start tracking priorities and due dates.'}
       </p>
 
-      <div className="mt-5">
+      <div className="mt-4">
         {isNoResults ? (
-          <Button type="button" variant="outline" onClick={onClearFilters}>
-            <X className="size-4" />
-            Clear filters
+          <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+            <RotateCcw className="size-3.5" />
+            Reset filters
           </Button>
         ) : (
-          <Button type="button" onClick={onCreateTask}>
-            <Plus className="size-4" />
+          <Button type="button" size="sm" onClick={onCreateTask}>
+            <Plus className="size-3.5" />
             Create task
           </Button>
         )}

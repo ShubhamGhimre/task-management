@@ -1,22 +1,24 @@
-import { Badge } from '@/components/ui/badge'
 import { cn } from 'cn'
 import type { TaskStatus } from '../types'
 
 const STATUS_CONFIG: Record<
   TaskStatus,
-  { label: string; className: string }
+  { label: string; dotClass: string; textClass: string }
 > = {
   todo: {
     label: 'To Do',
-    className: 'border-border bg-muted text-muted-foreground',
+    dotClass: 'bg-muted-foreground/70',
+    textClass: 'text-foreground',
   },
   in_progress: {
     label: 'In Progress',
-    className: 'border-primary/25 bg-primary/10 text-primary',
+    dotClass: 'bg-primary',
+    textClass: 'text-foreground',
   },
   done: {
     label: 'Done',
-    className: 'border-secondary/25 bg-secondary/10 text-secondary',
+    dotClass: 'bg-secondary',
+    textClass: 'text-muted-foreground',
   },
 }
 
@@ -29,11 +31,18 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
   const config = STATUS_CONFIG[status]
 
   return (
-    <Badge
-      variant="outline"
-      className={cn('font-medium', config.className, className)}
+    <span
+      className={cn(
+        'inline-flex w-fit items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        config.textClass,
+        className,
+      )}
     >
-      {config.label}
-    </Badge>
+      <span
+        aria-hidden="true"
+        className={cn('size-1.5 shrink-0 rounded-full', config.dotClass)}
+      />
+      <span>{config.label}</span>
+    </span>
   )
 }
