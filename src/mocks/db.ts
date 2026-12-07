@@ -11,7 +11,7 @@ import {
   type User,
 } from '@/features/tasks/schemas'
 
-const DB_STORAGE_KEY = 'task-dashboard-mock-db-v1'
+const DB_STORAGE_KEY = 'task-dashboard-mock-db-v2'
 
 const SEED_USERS: User[] = [
   {
@@ -57,362 +57,320 @@ interface SeedTemplate {
 
 const SEED_TEMPLATES: SeedTemplate[] = [
   {
-    title: 'Audit API rate-limit headers on public gateway routes',
-    description:
-      'Verify X-RateLimit-* headers and retry-after intervals before the v2 partner launch.',
+    title: 'Buy groceries for the week',
+    description: 'Pick up rice, lentils, vegetables, milk, and cooking oil.',
     status: 'in_progress',
     priority: 'high',
-    dueDate: '2026-12-03',
+    dueDate: '2026-12-09',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Add empty and retry fallbacks for billing portal',
-    description:
-      'Handle failed invoice fetches and accounts without an active workspace subscription.',
+    title: 'Book dentist appointment',
+    description: 'Schedule a routine check-up for a weekday morning.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-11',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Rotate webhook HMAC signing secrets across EU cluster',
-    description:
-      'Provision dual-valid keys and notify integration partners 72 hours ahead of cutover.',
+    title: 'Pay electricity bill',
+    description: 'Clear the monthly bill before the late fee applies.',
     status: 'todo',
     priority: 'high',
-    dueDate: '2026-12-05',
+    dueDate: '2026-12-10',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Publish Q4 sprint retrospective notes',
-    description:
-      'Document velocity trends, incident follow-ups, and Q1 developer tooling priorities.',
+    title: 'Return library books',
+    description: 'Drop off the three borrowed novels at the front desk.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-12-01',
     assignedUserId: 'user-4',
   },
   {
-    title:
-      'Investigate intermittent WebSocket reconnection backoff regression on mobile Safari Wi-Fi handoff',
-    description:
-      'Users report stale presence indicators after backgrounding the tab for 45 seconds. Inspect jitter math and reconcile pending updates.',
+    title: 'Fix the leaking kitchen tap',
+    description: 'Call a plumber or replace the washer under the handle.',
     status: 'in_progress',
     priority: 'high',
     dueDate: '2026-11-30',
     assignedUserId: 'user-5',
   },
   {
-    title: 'Implement keyboard shortcut cheatsheet modal',
-    description:
-      'Bind ? shortcut for quick navigation reference without capturing text input focus.',
+    title: 'Water the balcony plants',
+    description: 'Water the pots and remove any dry leaves.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-18',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Benchmark GIN trigram index for task search queries',
-    description:
-      'Compare sequential scan vs trigram index timings across 250k synthetic task rows.',
+    title: 'Renew gym membership',
+    description: 'Compare the quarterly and yearly plans before paying.',
     status: 'done',
     priority: 'medium',
     dueDate: '2026-12-06',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Automate weekly CSV export for operations team',
-    description:
-      'Include task status, assignee, priority, and completion timestamps in UTC ISO format.',
+    title: 'Plan weekend hike',
+    description: 'Choose a trail, check the weather, and confirm who is coming.',
     status: 'in_progress',
     priority: 'medium',
     dueDate: '2026-12-14',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Update frontend onboarding checklist for new hires',
-    description:
-      'Document local MSW setup, semantic design tokens, and Playwright smoke-test commands.',
+    title: 'Sort old photographs',
+    description: 'Group family photos by year and put the best ones in an album.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-22',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Configure OAuth PKCE callback validation in staging',
-    description:
-      'Reject mismatched state parameters and enforce strict redirect URI allowlists.',
+    title: 'Submit house rent',
+    description: 'Transfer the rent and keep the receipt.',
     status: 'in_progress',
     priority: 'high',
-    dueDate: '2026-12-04',
+    dueDate: '2026-12-08',
     assignedUserId: 'user-4',
   },
   {
-    title: 'Compress SVG brand assets for workspace switcher',
-    description:
-      'Run SVGO pass and verify crisp rendering on 1x and 2x displays in light and dark mode.',
+    title: 'Clean out the wardrobe',
+    description: 'Set aside unused clothes for donation.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-11-29',
     assignedUserId: 'user-5',
   },
   {
-    title: 'Add bulk archive confirmation dialog',
-    description:
-      'Display count of selected tasks and provide undo toast feedback after archiving.',
+    title: 'Order birthday cake',
+    description: 'Pick a chocolate cake and confirm the delivery time.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-16',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Fix timezone offset drift in recurring reminder scheduler',
-    description:
-      'Normalize cron triggers against user IANA timezone rules across DST transitions.',
+    title: 'Service the motorbike',
+    description: 'Change the engine oil and check the brakes and tyres.',
     status: 'in_progress',
     priority: 'high',
-    dueDate: '2026-12-02',
+    dueDate: '2026-12-12',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Write integration tests for CSV import validation',
-    description:
-      'Cover malformed UTF-8 headers, duplicate rows, and missing required status values.',
+    title: 'Try a new momo recipe',
+    description: 'Make the filling and tomato chutney from scratch.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-19',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Clean up deprecated v1 notification webhook payload fields',
-    description:
-      'Remove legacy actor_email property after confirming zero active subscribers in telemetry.',
+    title: 'Send thank-you cards',
+    description: 'Write short notes to everyone who helped at the family event.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-12-04',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Implement optimistic drag-and-drop reorder persistence',
-    description:
-      'Use fractional indexing for column positions and roll back cleanly on 5xx responses.',
+    title: 'Book bus tickets to Pokhara',
+    description: 'Reserve window seats on a morning bus.',
     status: 'todo',
     priority: 'high',
     dueDate: '2026-12-12',
     assignedUserId: 'user-4',
   },
   {
-    title: 'Tune Redis cache TTL for workspace permission lookups',
-    description:
-      'Reduce p99 auth middleware latency while keeping role revocation propagation under 5s.',
+    title: 'Repaint the bedroom wall',
+    description: 'Choose a colour, buy paint, and cover the furniture first.',
     status: 'in_progress',
     priority: 'medium',
-    dueDate: '2026-12-10',
+    dueDate: '2026-12-20',
     assignedUserId: 'user-5',
   },
   {
-    title: 'Add screen-reader announcements for filter count updates',
-    description:
-      'Use a polite aria-live region so assistive tech announces updated task totals.',
+    title: 'Donate winter clothes',
+    description: 'Pack warm jackets and blankets for the local collection drive.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-15',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Verify PostgreSQL connection pool limits under load test',
-    description:
-      'Simulate 500 concurrent dashboard sessions and measure PgBouncer saturation.',
+    title: 'Get annual health check-up',
+    description: 'Visit the clinic and collect the reports afterwards.',
     status: 'done',
     priority: 'high',
     dueDate: '2026-12-03',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Design compact activity timeline for task detail modal',
-    description:
-      'Show status changes, assignee updates, and due date edits in chronological order.',
+    title: 'Read one chapter before bed',
+    description: 'Continue the current book and keep the phone away.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-23',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Migrate attachment presigned URLs to dual-stack S3 endpoints',
-    description:
-      'Support IPv6 uploads and verify CORS preflight headers across Safari and Firefox.',
+    title: 'Organize the study desk',
+    description: 'Clear loose papers, label folders, and tidy the drawers.',
     status: 'in_progress',
     priority: 'medium',
     dueDate: '2026-12-13',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Resolve focus trap glitch when closing nested dropdown inside dialog',
-    description:
-      'Ensure Escape closes the active menu first without dismissing the underlying modal.',
+    title: 'Refill the gas cylinder',
+    description: 'Call the dealer and arrange delivery before it runs out.',
     status: 'todo',
     priority: 'high',
-    dueDate: '2026-12-06',
+    dueDate: '2026-12-09',
     assignedUserId: 'user-4',
   },
   {
-    title: 'Archive Q3 compliance evidence snapshots',
-    description:
-      'Export signed audit logs and attach checksum manifest to the security vault.',
+    title: 'Wash the curtains',
+    description: 'Take down the living room curtains and dry them in the sun.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-11-28',
     assignedUserId: 'user-5',
   },
   {
-    title: 'Add retry backoff telemetry to background email worker',
-    description:
-      'Emit structured Prometheus counters for transient SMTP 421 throttling errors.',
+    title: 'Practice guitar',
+    description: 'Work on chord changes and learn one new strumming pattern.',
     status: 'in_progress',
     priority: 'medium',
     dueDate: '2026-12-17',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Standardize error code mapping across task REST endpoints',
-    description:
-      'Return consistent RFC 9457 problem+json responses for validation and conflict errors.',
+    title: 'Renew vehicle registration',
+    description: 'Carry the blue book and insurance papers to the office.',
     status: 'todo',
     priority: 'high',
-    dueDate: '2026-12-09',
+    dueDate: '2026-12-11',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Review mobile touch target sizes on pagination controls',
-    description:
-      'Confirm prev/next and page buttons meet minimum 36px tap area without wrapping at 320px.',
+    title: 'Buy new running shoes',
+    description: 'Try on a few pairs and check the exchange policy.',
     status: 'done',
     priority: 'medium',
     dueDate: '2026-12-05',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Build dark mode contrast regression checklist',
-    description:
-      'Verify WCAG AA contrast ratios for destructive alerts, badges, and muted helper copy.',
+    title: 'Make a holiday movie list',
+    description: 'Collect suggestions from friends for the year-end break.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-24',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Optimize Vite chunk splitting for icon and motion bundles',
-    description:
-      'Inspect bundle analyzer output and separate route-level devtools from production chunks.',
+    title: 'Decorate the living room',
+    description: 'Hang string lights and rearrange the cushions.',
     status: 'in_progress',
     priority: 'low',
     dueDate: '2026-12-20',
     assignedUserId: 'user-4',
   },
   {
-    title: 'Draft SLA escalation policy for critical production incidents',
-    description:
-      'Define on-call handoff windows, 15-minute acknowledgement targets, and status page cadence.',
+    title: 'Collect passport from the office',
+    description: 'Bring the receipt and citizenship card.',
     status: 'todo',
     priority: 'high',
-    dueDate: '2026-12-08',
+    dueDate: '2026-12-10',
     assignedUserId: 'user-5',
   },
   {
-    title:
-      'Fix horizontal scroll leak when rendering long unbroken URLs inside task detail dialogs',
-    description:
-      'Apply break-words and min-w-0 constraints inside detail dialogs and cards so narrow viewports never clip.',
+    title: 'Frame the family portrait',
+    description: 'Drop it at the framing shop and choose a wooden border.',
     status: 'done',
     priority: 'medium',
     dueDate: '2026-12-06',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Add avatar fallback test coverage for multi-word surnames',
-    description:
-      'Ensure initials extractor handles hyphenated and three-part names predictably.',
+    title: 'Start a morning walk routine',
+    description: 'Walk for thirty minutes at least four days a week.',
     status: 'todo',
     priority: 'low',
     dueDate: '2026-12-26',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Prepare release notes for Task Dashboard v1.0 UI milestone',
-    description:
-      'Summarize table/grid view switcher, theme support, accessible dialogs, and responsive states.',
+    title: 'Plan the year-end dinner',
+    description: 'Pick a restaurant, confirm the guest count, and set a budget.',
     status: 'in_progress',
     priority: 'medium',
     dueDate: '2026-12-21',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Throttle client-side search requests with AbortController cleanup',
-    description:
-      'Ensure stale in-flight fetches cancel cleanly when filter parameters change rapidly.',
+    title: 'Take the dog to the vet',
+    description: 'Get the vaccination booster and ask about diet.',
     status: 'todo',
     priority: 'high',
-    dueDate: '2026-12-10',
+    dueDate: '2026-12-14',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Validate Zod filter schema fallback behavior on malformed URLs',
-    description:
-      'Verify invalid page, sortBy, and status query strings safely fall back to defaults.',
+    title: 'Repair the torn school bag',
+    description: 'Take it to the tailor to fix the zip and strap.',
     status: 'done',
     priority: 'medium',
     dueDate: '2026-12-01',
     assignedUserId: 'user-4',
   },
   {
-    title: 'Set up Playwright visual snapshots for light and dark themes',
-    description:
-      'Capture desktop 1440px and mobile 320px screenshots across all dashboard states.',
+    title: 'Shop for New Year gifts',
+    description: 'Make a list of names and buy small presents for each.',
     status: 'todo',
     priority: 'medium',
     dueDate: '2026-12-25',
     assignedUserId: 'user-5',
   },
   {
-    title: 'Harden CSRF protection headers on session refresh endpoint',
-    description:
-      'Verify SameSite cookie attributes and origin checks across staging proxy domains.',
+    title: 'File important documents',
+    description: 'Put bills, certificates, and receipts into labelled folders.',
     status: 'in_progress',
     priority: 'high',
-    dueDate: '2026-12-05',
+    dueDate: '2026-12-18',
     assignedUserId: 'user-6',
   },
   {
-    title: 'Index workspace audit events by actor and resource timestamp',
-    description:
-      'Speed up compliance export queries covering the trailing 90-day retention window.',
+    title: 'Clean the water tank',
+    description: 'Drain, scrub, and refill the rooftop tank.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-11-27',
     assignedUserId: 'user-1',
   },
   {
-    title: 'Support keyboard navigation across table row action menus',
-    description:
-      'Check Enter, Space, and Arrow keys in Base UI dropdown menus for accessibility parity.',
+    title: 'Call grandparents',
+    description: 'Catch up and ask when they would like a visit.',
     status: 'todo',
     priority: 'medium',
-    dueDate: '2026-12-18',
+    dueDate: '2026-12-13',
     assignedUserId: 'user-2',
   },
   {
-    title: 'Add health-check probe for MSW service worker registration',
-    description:
-      'Log clear diagnostics if browser worker registration is blocked or outdated.',
+    title: 'Replace the hallway light bulb',
+    description: 'Buy an LED bulb of the same size and fit it.',
     status: 'done',
     priority: 'low',
     dueDate: '2026-12-02',
     assignedUserId: 'user-3',
   },
   {
-    title: 'Coordinate end-of-year database maintenance window notice',
-    description:
-      'Send read-only maintenance banner schedule to enterprise workspace admins.',
+    title: 'Prepare the monthly budget',
+    description: 'List expected expenses and decide how much to save.',
     status: 'todo',
     priority: 'high',
     dueDate: '2026-12-28',
