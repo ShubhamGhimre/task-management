@@ -26,6 +26,11 @@ declare module '@tanstack/react-router' {
 async function startApp() {
   await worker.start({ onUnhandledFrame: 'bypass' })
 
+  if (import.meta.env.DEV) {
+    // TODO: Remove temporary API smoke test import once UI is wired.
+    void import('@/dev/api-smoke')
+  }
+
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ThemeProvider>
