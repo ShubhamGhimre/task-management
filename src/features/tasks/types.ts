@@ -1,14 +1,14 @@
-export type TaskStatus = 'todo' | 'in_progress' | 'done'
+import type { Task } from './schemas'
 
-export type TaskPriority = 'low' | 'medium' | 'high'
+export type {
+  PaginatedTasks,
+  Task,
+  TaskFilters,
+  TaskFormValues,
+  TaskPriority,
+  TaskStats,
+  TaskStatus,
+  User,
+} from './schemas'
 
-export interface Task {
-  id: string
-  title: string
-  description: string
-  status: TaskStatus
-  priority: TaskPriority
-  dueDate: string
-  assignedUser: string
-  createdAt: string
-}
+export type TaskWithAssignee = Task & { assignedUserName: string }

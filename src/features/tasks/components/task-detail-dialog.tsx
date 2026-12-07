@@ -9,18 +9,18 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from 'cn'
-import type { Task } from '../types'
+import type { TaskWithAssignee } from '../types'
 import { formatTaskDate, getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
 import { UserAvatar } from './user-avatar'
 
 interface TaskDetailDialogProps {
-  task: Task | null
+  task: TaskWithAssignee | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onEdit?: (task: Task) => void
-  onDelete?: (task: Task) => void
+  onEdit?: (task: TaskWithAssignee) => void
+  onDelete?: (task: TaskWithAssignee) => void
 }
 
 export function TaskDetailDialog({
@@ -71,8 +71,8 @@ export function TaskDetailDialog({
                 Assignee
               </dt>
               <dd className="flex items-center gap-2 text-xs font-medium text-foreground">
-                <UserAvatar name={task.assignedUser} className="size-5 text-[10px]" />
-                <span className="truncate">{task.assignedUser}</span>
+                <UserAvatar name={task.assignedUserName} className="size-5 text-[10px]" />
+                <span className="truncate">{task.assignedUserName}</span>
               </dd>
             </div>
 

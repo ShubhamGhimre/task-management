@@ -17,4 +17,34 @@ export default defineConfig({
     alias: { '@': path.resolve(dirname, './src') },
     dedupe: ['react', 'react-dom'],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'tanstack-vendor',
+              test: /node_modules[\\/]@tanstack[\\/]/,
+            },
+            {
+              name: 'motion-vendor',
+              test: /node_modules[\\/]framer-motion[\\/]/,
+            },
+            {
+              name: 'msw-vendor',
+              test: /node_modules[\\/](msw|@mswjs)[\\/]/,
+            },
+            {
+              name: 'ui-vendor',
+              test: /node_modules[\\/](@base-ui|lucide-react|sonner|date-fns|zod)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
 })

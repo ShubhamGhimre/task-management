@@ -1,7 +1,12 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { taskFiltersSchema } from '../schemas'
 import { queryKeys } from './queryKeys'
-import { getTask, getTasks, type GetTasksParams } from './tasks.api'
+import {
+  getTask,
+  getTaskStats,
+  getTasks,
+  type GetTasksParams,
+} from './tasks.api'
 import { getUsers } from './users.api'
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000
@@ -16,6 +21,8 @@ export function tasksQueryOptions(filters: GetTasksParams = {}) {
     queryKey: queryKeys.tasks.list(normalized),
     queryFn: ({ signal }) => getTasks(normalized, signal),
     placeholderData: keepPreviousData,
+    throwOnError: true,
+    ...(normalized.simulateError ? { retry: false } : {}),
   })
 }
 
@@ -24,6 +31,13 @@ export function taskQueryOptions(id: string) {
     queryKey: queryKeys.tasks.detail(id),
     queryFn: ({ signal }) => getTask(id, signal),
     enabled: Boolean(id),
+  })
+}
+
+export function taskStatsQueryOptions() {
+  return queryOptions({
+    queryKey: queryKeys.tasks.stats(),
+    queryFn: ({ signal }) => getTaskStats(signal),
   })
 }
 

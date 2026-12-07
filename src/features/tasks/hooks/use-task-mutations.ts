@@ -1,16 +1,140 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { ApiError } from '../api/http'
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Route } from '@/routes'
+import { ApiError } from '../api/http'
 import { queryKeys } from '../api/queryKeys'
 import { createTask, deleteTask, updateTask } from '../api/tasks.api'
-import type { Task, TaskFormValues } from '../schemas'
+import type {
+  PaginatedTasks,
+  Task,
+  TaskFormValues,
+  TaskStats,
+} from '../schemas'
+import { isTaskOverdue } from '../utils'
+
+type QuerySnapshot = Array<[QueryKey, unknown]>
+
+interface OptimisticContext {
+  snapshot: QuerySnapshot
+  previousPage?: number
+}
+
+async function snapshotTaskCaches(
+  queryClient: QueryClient,
+): Promise<QuerySnapshot> {
+  await queryClient.cancelQueries({ queryKey: queryKeys.tasks.all })
+  return queryClient.getQueriesData({ queryKey: queryKeys.tasks.all })
+}
+
+function rollbackTaskCaches(
+  queryClient: QueryClient,
+  snapshot: QuerySnapshot | undefined,
+): void {
+  if (!snapshot) return
+  for (const [queryKey, data] of snapshot) {
+    queryClient.setQueryData(queryKey, data)
+  }
+}
+
+function patchTaskLists(
+  queryClient: QueryClient,
+  updater: (page: PaginatedTasks) => PaginatedTasks,
+): void {
+  queryClient.setQueriesData<PaginatedTasks>(
+    { queryKey: queryKeys.tasks.lists() },
+    (existing) => (existing ? updater(existing) : existing),
+  )
+}
+
+function findCachedTask(
+  queryClient: QueryClient,
+  taskId: string,
+): Task | undefined {
+  const detail = queryClient.getQueryData<Task>(queryKeys.tasks.detail(taskId))
+  if (detail) return detail
+
+  const listQueries = queryClient.getQueriesData<PaginatedTasks>({
+    queryKey: queryKeys.tasks.lists(),
+  })
+  for (const [, page] of listQueries) {
+    const match = page?.data.find((task) => task.id === taskId)
+    if (match) return match
+  }
+  return undefined
+}
+
+function patchTaskStats(
+  queryClient: QueryClient,
+  previousTask: Task | undefined,
+  nextTask: Pick<Task, 'status' | 'dueDate'> | null,
+): void {
+  if (!previousTask) return
+
+  queryClient.setQueryData<TaskStats>(queryKeys.tasks.stats(), (existing) => {
+    if (!existing) return existing
+
+    const wasInProgress = previousTask.status === 'in_progress' ? 1 : 0
+    const wasDone = previousTask.status === 'done' ? 1 : 0
+    const wasOverdue = isTaskOverdue(previousTask) ? 1 : 0
+
+    if (!nextTask) {
+      return {
+        total: Math.max(0, existing.total - 1),
+        inProgress: Math.max(0, existing.inProgress - wasInProgress),
+        overdue: Math.max(0, existing.overdue - wasOverdue),
+        done: Math.max(0, existing.done - wasDone),
+      }
+    }
+
+    const willInProgress = nextTask.status === 'in_progress' ? 1 : 0
+    const willDone = nextTask.status === 'done' ? 1 : 0
+    const willOverdue = isTaskOverdue(nextTask) ? 1 : 0
+
+    return {
+      total: existing.total,
+      inProgress: Math.max(0, existing.inProgress - wasInProgress + willInProgress),
+      overdue: Math.max(0, existing.overdue - wasOverdue + willOverdue),
+      done: Math.max(0, existing.done - wasDone + willDone),
+    }
+  })
+}
+
+function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  return fallback
+}
+
+function handleNotFoundError(error: unknown): boolean {
+  if (error instanceof ApiError && error.status === 404) {
+    toast.error('This task no longer exists')
+    return true
+  }
+  return false
+}
 
 export function useCreateTask() {
   const queryClient = useQueryClient()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
 
   return useMutation<Task, ApiError, TaskFormValues>({
     mutationFn: (values) => createTask(values),
     onSuccess: () => {
+      if (search.page > 1) {
+        void navigate({
+          search: (previous) => ({ ...previous, page: 1 }),
+          replace: true,
+        })
+      }
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.stats() })
     },
   })
 }
@@ -20,30 +144,141 @@ export interface UpdateTaskVariables {
   values: TaskFormValues
 }
 
-export function useUpdateTask() {
+export interface UseUpdateTaskOptions {
+  /**
+   * Show an error toast on non-404 failures. Set to false in forms that display
+   * validation/server errors inline.
+   */
+  toastOnError?: boolean
+}
+
+export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
+  const { toastOnError = true } = options
   const queryClient = useQueryClient()
 
-  return useMutation<Task, ApiError, UpdateTaskVariables>({
+  return useMutation<Task, ApiError, UpdateTaskVariables, OptimisticContext>({
     mutationFn: ({ id, values }) => updateTask(id, values),
-    onSuccess: (_data, variables) => {
+    onMutate: async ({ id, values }) => {
+      const snapshot = await snapshotTaskCaches(queryClient)
+      const previousTask = findCachedTask(queryClient, id)
+      const optimisticUpdatedAt = new Date().toISOString()
+
+      patchTaskLists(queryClient, (page) => ({
+        ...page,
+        data: page.data.map((task) =>
+          task.id === id
+            ? { ...task, ...values, updatedAt: optimisticUpdatedAt }
+            : task,
+        ),
+      }))
+
+      queryClient.setQueryData<Task>(queryKeys.tasks.detail(id), (existing) =>
+        existing
+          ? { ...existing, ...values, updatedAt: optimisticUpdatedAt }
+          : existing,
+      )
+
+      patchTaskStats(queryClient, previousTask, {
+        status: values.status,
+        dueDate: values.dueDate,
+      })
+
+      return { snapshot }
+    },
+    onError: (error, _variables, context) => {
+      rollbackTaskCaches(queryClient, context?.snapshot)
+
+      if (handleNotFoundError(error)) {
+        return
+      }
+
+      if (toastOnError) {
+        toast.error(getApiErrorMessage(error, 'Failed to update task'))
+      }
+    },
+    onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() })
       void queryClient.invalidateQueries({
         queryKey: queryKeys.tasks.detail(variables.id),
       })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.stats() })
     },
   })
 }
 
 export function useDeleteTask() {
   const queryClient = useQueryClient()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
 
-  return useMutation<void, ApiError, string>({
+  return useMutation<void, ApiError, string, OptimisticContext>({
     mutationFn: (id) => deleteTask(id),
-    onSuccess: (_data, id) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() })
-      void queryClient.removeQueries({
-        queryKey: queryKeys.tasks.detail(id),
+    onMutate: async (id) => {
+      const snapshot = await snapshotTaskCaches(queryClient)
+      const previousTask = findCachedTask(queryClient, id)
+
+      const listQueries = queryClient.getQueriesData<PaginatedTasks>({
+        queryKey: queryKeys.tasks.lists(),
       })
+      const shouldStepBack =
+        search.page > 1 &&
+        listQueries.some(
+          ([, page]) =>
+            page?.page === search.page &&
+            Array.isArray(page.data) &&
+            page.data.length === 1 &&
+            page.data[0]?.id === id,
+        )
+
+      patchTaskLists(queryClient, (page) => {
+        const nextTotal = Math.max(0, page.total - 1)
+        const nextTotalPages = Math.ceil(nextTotal / page.pageSize)
+        return {
+          ...page,
+          data: page.data.filter((task) => task.id !== id),
+          total: nextTotal,
+          totalPages: nextTotalPages,
+        }
+      })
+
+      patchTaskStats(queryClient, previousTask, null)
+
+      if (shouldStepBack) {
+        const previousPage = search.page
+        void navigate({
+          search: (previous) => ({ ...previous, page: previousPage - 1 }),
+          replace: true,
+        })
+        return { snapshot, previousPage }
+      }
+
+      return { snapshot }
+    },
+    onSuccess: (_data, id) => {
+      toast.success('Task deleted')
+      queryClient.removeQueries({ queryKey: queryKeys.tasks.detail(id) })
+    },
+    onError: (error, id, context) => {
+      rollbackTaskCaches(queryClient, context?.snapshot)
+
+      if (context?.previousPage) {
+        const restorePage = context.previousPage
+        void navigate({
+          search: (previous) => ({ ...previous, page: restorePage }),
+          replace: true,
+        })
+      }
+
+      if (handleNotFoundError(error)) {
+        queryClient.removeQueries({ queryKey: queryKeys.tasks.detail(id) })
+        return
+      }
+
+      toast.error(getApiErrorMessage(error, 'Failed to delete task'))
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.stats() })
     },
   })
 }

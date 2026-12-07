@@ -9,8 +9,11 @@ import '@fontsource/jetbrains-mono/600.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { queryClient } from '@/lib/queryClient'
 import { worker } from '@/mocks/browser'
+import { RoutePending } from '@/components/route-states'
 import { routeTree } from './routeTree.gen'
 import './index.css'
+
+const root = createRoot(document.getElementById('root')!)
 
 const router = createRouter({
   routeTree,
@@ -23,15 +26,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
-async function startApp() {
-  await worker.start({ onUnhandledFrame: 'bypass' })
+root.render(
+  <StrictMode>
+    <RoutePending />
+  </StrictMode>,
+)
 
-  if (import.meta.env.DEV) {
-    // TODO: Remove temporary API smoke test import once UI is wired.
-    void import('@/dev/api-smoke')
+async function startApp() {
+  try {
+    await worker.start({ onUnhandledFrame: 'bypass' })
+  } catch (error) {
+    console.error('Mock Service Worker failed to start.', error)
   }
 
-  createRoot(document.getElementById('root')!).render(
+  root.render(
     <StrictMode>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>

@@ -8,17 +8,20 @@ const PRIORITY_CONFIG: Record<
 > = {
   low: {
     label: 'Low',
-    className: 'bg-muted text-muted-foreground',
+    className:
+      'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     icon: ArrowDown,
   },
   medium: {
-    label: 'Med',
-    className: 'bg-primary/10 text-primary',
+    label: 'Medium',
+    className:
+      'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     icon: Minus,
   },
   high: {
     label: 'High',
-    className: 'bg-destructive/10 text-destructive',
+    className:
+      'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
     icon: ArrowUp,
   },
 }
@@ -35,7 +38,7 @@ export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wider uppercase whitespace-nowrap',
+        'inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap',
         config.className,
         className,
       )}

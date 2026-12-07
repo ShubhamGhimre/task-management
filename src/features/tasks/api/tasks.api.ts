@@ -2,10 +2,12 @@ import {
   paginatedTasksSchema,
   taskFiltersSchema,
   taskSchema,
+  taskStatsSchema,
   type PaginatedTasks,
   type Task,
   type TaskFilters,
   type TaskFormValues,
+  type TaskStats,
 } from '../schemas'
 import { request } from './http'
 
@@ -35,6 +37,13 @@ export async function getTasks(
   return request(`/api/tasks?${params.toString()}`, {
     signal,
     schema: paginatedTasksSchema,
+  })
+}
+
+export async function getTaskStats(signal?: AbortSignal): Promise<TaskStats> {
+  return request('/api/tasks/stats', {
+    signal,
+    schema: taskStatsSchema,
   })
 }
 

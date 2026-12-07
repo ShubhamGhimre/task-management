@@ -1,4 +1,10 @@
-import type { ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { AlertCircle, LoaderCircle } from 'lucide-react'
+import { useForm, useWatch } from 'react-hook-form'
+import { toast } from 'sonner'
+import type { z } from 'zod'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,8 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -17,9 +31,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { ASSIGNABLE_USERS } from '../sample-data'
-import type { Task, TaskPriority, TaskStatus } from '../types'
+import { cn } from 'cn'
+import { ApiError } from '../api/http'
+import { useCreateTask, useUpdateTask } from '../hooks/use-task-mutations'
+import { useSuspenseUsers } from '../hooks/use-users'
+import { taskFormSchema } from '../schemas'
+import type { Task, TaskFormValues, TaskPriority, TaskStatus } from '../types'
+import { isTaskOverdue, toDateInputValue, toIsoDueDate } from '../utils'
+
+type TaskFormInput = z.input<typeof taskFormSchema>
+
+const MAX_DESCRIPTION_LENGTH = 500
 
 const STATUS_OPTIONS: Record<TaskStatus, string> = {
   todo: 'To Do',
@@ -33,34 +57,131 @@ const PRIORITY_OPTIONS: Record<TaskPriority, string> = {
   high: 'High',
 }
 
-const USER_OPTIONS: Record<string, string> = Object.fromEntries(
-  ASSIGNABLE_USERS.map((user) => [user, user]),
-)
+const TASK_FORM_FIELDS = new Set<keyof TaskFormValues>([
+  'title',
+  'description',
+  'status',
+  'priority',
+  'dueDate',
+  'assignedUserId',
+])
 
-interface FormFieldSlotProps {
-  id: string
-  label: string
-  error?: string
-  children: ReactNode
+function isTaskFormField(field: string): field is keyof TaskFormValues {
+  return TASK_FORM_FIELDS.has(field as keyof TaskFormValues)
 }
 
-function FormFieldSlot({ id, label, error, children }: FormFieldSlotProps) {
+function getInitialFormValues(
+  mode: 'create' | 'edit',
+  task?: Task | null,
+): TaskFormInput {
+  if (mode === 'edit' && task) {
+    return {
+      title: task.title,
+      description: task.description ?? '',
+      status: task.status,
+      priority: task.priority,
+      dueDate: toDateInputValue(task.dueDate),
+      assignedUserId: task.assignedUserId,
+    }
+  }
+
+  return {
+    title: '',
+    description: '',
+    status: 'todo',
+    priority: 'medium',
+    dueDate: '',
+    assignedUserId: '',
+  }
+}
+
+interface ControlledSelectProps {
+  value: string
+  onChange: (value: string) => void
+  onBlur: () => void
+  items: Record<string, string>
+  placeholder: string
+  triggerRef?: React.Ref<HTMLButtonElement>
+}
+
+function ControlledSelect({
+  value,
+  onChange,
+  onBlur,
+  items,
+  placeholder,
+  triggerRef,
+}: ControlledSelectProps) {
+  const isOpenRef = useRef(false)
+
   return (
-    <div className="space-y-1">
-      <Label
-        htmlFor={id}
-        className="text-xs font-medium text-muted-foreground"
-      >
-        {label}
-      </Label>
-      {children}
-      <p
-        aria-live="polite"
-        className="min-h-4 text-[11px] text-destructive"
-      >
-        {error ?? ''}
-      </p>
-    </div>
+    <Select
+      value={value}
+      items={items}
+      onOpenChange={(nextOpen) => {
+        isOpenRef.current = nextOpen
+        if (!nextOpen) {
+          onBlur()
+        }
+      }}
+      onValueChange={(nextValue) => {
+        if (nextValue !== null) {
+          onChange(nextValue)
+        }
+      }}
+    >
+      <FormControl>
+        <SelectTrigger
+          ref={triggerRef}
+          onBlur={() => {
+            if (!isOpenRef.current) {
+              onBlur()
+            }
+          }}
+          className="h-9 w-full data-[size=default]:h-9"
+        >
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+      </FormControl>
+      <SelectContent>
+        {Object.entries(items).map(([itemValue, label]) => (
+          <SelectItem key={itemValue} value={itemValue}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+interface AssigneeSelectFieldProps {
+  value: string
+  onChange: (value: string) => void
+  onBlur: () => void
+  triggerRef: React.Ref<HTMLButtonElement>
+}
+
+function AssigneeSelectField({
+  value,
+  onChange,
+  onBlur,
+  triggerRef,
+}: AssigneeSelectFieldProps) {
+  const { data: users } = useSuspenseUsers()
+  const userOptions = useMemo(
+    () => Object.fromEntries(users.map((user) => [user.id, user.name])),
+    [users],
+  )
+
+  return (
+    <ControlledSelect
+      value={value}
+      onChange={onChange}
+      onBlur={onBlur}
+      items={userOptions}
+      placeholder="Select assignee"
+      triggerRef={triggerRef}
+    />
   )
 }
 
@@ -69,7 +190,6 @@ interface TaskFormDialogProps {
   task?: Task | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSave?: () => void
 }
 
 export function TaskFormDialog({
@@ -77,145 +197,403 @@ export function TaskFormDialog({
   task,
   open,
   onOpenChange,
-  onSave,
 }: TaskFormDialogProps) {
   const isEdit = mode === 'edit'
+  const createMutation = useCreateTask()
+  const updateMutation = useUpdateTask({ toastOnError: false })
+  const isPending = createMutation.isPending || updateMutation.isPending
+
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
+
+  const titleInputRef = useRef<HTMLInputElement | null>(null)
+  const submittingRef = useRef(false)
+  const wasOpenRef = useRef(false)
+  const prevTargetKeyRef = useRef<string | null>(null)
+  const isOpenRef = useRef(open)
+
+  useEffect(() => {
+    isOpenRef.current = open
+  }, [open])
+
+  const targetKey = open ? `${mode}:${task?.id ?? 'new'}` : 'closed'
+  const [syncedTargetKey, setSyncedTargetKey] = useState(targetKey)
+  if (targetKey !== syncedTargetKey) {
+    setSyncedTargetKey(targetKey)
+    setServerError(null)
+    setDiscardConfirmOpen(false)
+  }
+
+  const form = useForm<TaskFormInput, unknown, TaskFormValues>({
+    resolver: zodResolver(taskFormSchema),
+    mode: 'onTouched',
+    defaultValues: getInitialFormValues(mode, task),
+  })
+
+  // Reset only on dialog open or when switching to a different task/mode,
+  // so background list refetches never overwrite in-progress edits.
+  useEffect(() => {
+    const activeTargetKey = `${mode}:${task?.id ?? 'new'}`
+    const justOpened = open && !wasOpenRef.current
+    const targetChanged = open && prevTargetKeyRef.current !== activeTargetKey
+
+    wasOpenRef.current = open
+    if (!open) {
+      prevTargetKeyRef.current = null
+      return
+    }
+
+    if (justOpened || targetChanged) {
+      prevTargetKeyRef.current = activeTargetKey
+      form.reset(getInitialFormValues(mode, task))
+    }
+  }, [form, mode, open, task])
+
+  const descriptionValue =
+    useWatch({
+      control: form.control,
+      name: 'description',
+    }) ?? ''
+  const [watchedDueDate, watchedStatus] = useWatch({
+    control: form.control,
+    name: ['dueDate', 'status'],
+  })
+
+  const showOverdueNotice = Boolean(
+    watchedDueDate &&
+      watchedStatus &&
+      isTaskOverdue({ dueDate: watchedDueDate, status: watchedStatus }),
+  )
+
+  const handleDialogOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen) {
+        onOpenChange(true)
+        return
+      }
+
+      if (form.formState.isDirty) {
+        setDiscardConfirmOpen(true)
+        return
+      }
+
+      onOpenChange(false)
+    },
+    [form.formState.isDirty, onOpenChange],
+  )
+
+  const handleConfirmDiscard = useCallback(() => {
+    setDiscardConfirmOpen(false)
+    setServerError(null)
+    form.reset(getInitialFormValues(mode, task))
+    onOpenChange(false)
+  }, [form, mode, onOpenChange, task])
+
+  const onValidSubmit = async (values: TaskFormValues) => {
+    if (submittingRef.current || isPending) return
+    submittingRef.current = true
+    setServerError(null)
+
+    const payload: TaskFormValues = {
+      ...values,
+      title: values.title.trim(),
+      description: values.description.trim(),
+      dueDate: toIsoDueDate(values.dueDate),
+    }
+
+    try {
+      if (isEdit && task) {
+        await updateMutation.mutateAsync({ id: task.id, values: payload })
+        toast.success('Task updated')
+      } else {
+        await createMutation.mutateAsync(payload)
+        toast.success('Task created')
+      }
+
+      if (isOpenRef.current) {
+        form.reset(getInitialFormValues('create', null))
+        onOpenChange(false)
+      }
+    } catch (error) {
+      if (!isOpenRef.current) return
+
+      if (error instanceof ApiError) {
+        if (error.status === 404) {
+          form.reset(getInitialFormValues('create', null))
+          onOpenChange(false)
+          return
+        }
+
+        if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
+          let firstInvalidField: keyof TaskFormValues | null = null
+          let hasUnmappedError = false
+
+          for (const [field, message] of Object.entries(error.fieldErrors)) {
+            if (isTaskFormField(field)) {
+              form.setError(field, { type: 'server', message })
+              if (!firstInvalidField) {
+                firstInvalidField = field
+              }
+            } else {
+              hasUnmappedError = true
+            }
+          }
+
+          if (firstInvalidField) {
+            form.setFocus(firstInvalidField)
+          }
+          if (hasUnmappedError) {
+            setServerError(error.message)
+          }
+          return
+        }
+
+        setServerError(error.message || 'Something went wrong on the server.')
+        return
+      }
+
+      setServerError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to reach the server. Please try again.',
+      )
+    } finally {
+      submittingRef.current = false
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader className="gap-1">
-          <DialogTitle className="text-base font-semibold">
-            {isEdit ? 'Edit task' : 'New task'}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            {isEdit
-              ? 'Modify task metadata and save changes.'
-              : 'Create a task with status, priority, and assignee.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form
-          key={`${mode}-${task?.id ?? 'new'}-${String(open)}`}
-          onSubmit={(event) => {
-            event.preventDefault()
-            onSave?.()
-            onOpenChange(false)
-          }}
-          className="space-y-1 pt-1"
+    <>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+        <DialogContent
+          initialFocus={titleInputRef}
+          className="max-h-[85dvh] overflow-y-auto sm:max-w-lg"
         >
-          <FormFieldSlot id="task-title" label="Title">
-            <Input
-              id="task-title"
-              name="title"
-              defaultValue={isEdit ? (task?.title ?? '') : ''}
-              placeholder="e.g. Audit API rate-limit headers"
-              className="h-9"
-            />
-          </FormFieldSlot>
+          <DialogHeader className="gap-1">
+            <DialogTitle className="text-base font-semibold">
+              {isEdit ? 'Edit task' : 'New task'}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {isEdit
+                ? 'Modify task metadata and save changes.'
+                : 'Create a task with status, priority, and assignee.'}
+            </DialogDescription>
+          </DialogHeader>
 
-          <FormFieldSlot id="task-description" label="Description">
-            <Textarea
-              id="task-description"
-              name="description"
-              rows={3}
-              defaultValue={isEdit ? (task?.description ?? '') : ''}
-              placeholder="Scope, acceptance criteria, or technical notes..."
-              className="text-sm"
-            />
-          </FormFieldSlot>
+          {serverError && (
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertTitle>Unable to save task</AlertTitle>
+              <AlertDescription>{serverError}</AlertDescription>
+            </Alert>
+          )}
 
-          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
-            <FormFieldSlot id="task-status" label="Status">
-              <Select
-                defaultValue={isEdit ? (task?.status ?? 'todo') : 'todo'}
-                items={STATUS_OPTIONS}
-              >
-                <SelectTrigger
-                  id="task-status"
-                  className="h-9 w-full data-[size=default]:h-9"
-                >
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormFieldSlot>
-
-            <FormFieldSlot id="task-priority" label="Priority">
-              <Select
-                defaultValue={isEdit ? (task?.priority ?? 'medium') : 'medium'}
-                items={PRIORITY_OPTIONS}
-              >
-                <SelectTrigger
-                  id="task-priority"
-                  className="h-9 w-full data-[size=default]:h-9"
-                >
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(PRIORITY_OPTIONS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormFieldSlot>
-          </div>
-
-          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
-            <FormFieldSlot id="task-due-date" label="Due date">
-              <Input
-                id="task-due-date"
-                name="dueDate"
-                type="date"
-                defaultValue={isEdit ? (task?.dueDate ?? '') : ''}
-                className="h-9 font-mono text-xs tabular-nums"
+          <Form {...form}>
+            <form
+              noValidate
+              onSubmit={(event) => void form.handleSubmit(onValidSubmit)(event)}
+              className="space-y-3 pt-1"
+            >
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-medium text-muted-foreground">
+                      Title
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        ref={(node) => {
+                          field.ref(node)
+                          titleInputRef.current = node
+                        }}
+                        autoFocus
+                        placeholder="e.g. Audit API rate-limit headers"
+                        className="h-9"
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )}
               />
-            </FormFieldSlot>
 
-            <FormFieldSlot id="task-assignee" label="Assignee">
-              <Select
-                defaultValue={isEdit ? (task?.assignedUser ?? '') : ''}
-                items={USER_OPTIONS}
-              >
-                <SelectTrigger
-                  id="task-assignee"
-                  className="h-9 w-full data-[size=default]:h-9"
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        Description
+                      </FormLabel>
+                      <span
+                        className={cn(
+                          'font-mono text-[11px] tabular-nums',
+                          descriptionValue.trim().length > MAX_DESCRIPTION_LENGTH
+                            ? 'font-medium text-destructive'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        {descriptionValue.length}/{MAX_DESCRIPTION_LENGTH}
+                      </span>
+                    </div>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value ?? ''}
+                        rows={3}
+                        placeholder="Scope, acceptance criteria, or technical notes..."
+                        className="text-sm"
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        Status
+                      </FormLabel>
+                      <ControlledSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        items={STATUS_OPTIONS}
+                        placeholder="Select status"
+                        triggerRef={field.ref}
+                      />
+                      <FormMessage className="text-[11px]" />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="priority"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        Priority
+                      </FormLabel>
+                      <ControlledSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        items={PRIORITY_OPTIONS}
+                        placeholder="Select priority"
+                        triggerRef={field.ref}
+                      />
+                      <FormMessage className="text-[11px]" />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="dueDate"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        Due date
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="date"
+                          className="h-9 font-mono text-xs tabular-nums"
+                        />
+                      </FormControl>
+                      {showOverdueNotice && (
+                        <FormDescription className="text-[11px] font-medium text-destructive">
+                          Past due — will be flagged as overdue.
+                        </FormDescription>
+                      )}
+                      <FormMessage className="text-[11px]" />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="assignedUserId"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        Assignee
+                      </FormLabel>
+                      <Suspense fallback={<Skeleton className="h-9 w-full" />}>
+                        <AssigneeSelectField
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          triggerRef={field.ref}
+                        />
+                      </Suspense>
+                      <FormMessage className="text-[11px]" />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <DialogFooter className="mt-2 sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleDialogOpenChange(false)}
                 >
-                  <SelectValue placeholder="Select assignee" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ASSIGNABLE_USERS.map((user) => (
-                    <SelectItem key={user} value={user}>
-                      {user}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormFieldSlot>
-          </div>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isPending}>
+                  {isPending && (
+                    <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                  )}
+                  {isEdit ? 'Save changes' : 'Save task'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
-          <DialogFooter className="mt-2 sm:justify-end">
+      <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader className="gap-1.5">
+            <DialogTitle className="text-base font-semibold">
+              Discard changes?
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              You have unsaved edits. Closing this form will discard your
+              changes.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-end">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => setDiscardConfirmOpen(false)}
             >
-              Cancel
+              Keep editing
             </Button>
-            <Button type="submit">
-              {isEdit ? 'Save changes' : 'Save task'}
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmDiscard}
+            >
+              Discard
             </Button>
           </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

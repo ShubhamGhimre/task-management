@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
+import { isBefore, parseISO, startOfDay } from 'date-fns'
 import type { z } from 'zod'
 import {
   taskFiltersSchema,
@@ -80,6 +81,23 @@ async function validateTaskPayload(
 }
 
 export const handlers = [
+  http.get('/api/tasks/stats', async () => {
+    await delay(randomLatencyMs())
+    const tasks = mockDb.getTasks()
+    const today = startOfDay(new Date())
+
+    return HttpResponse.json({
+      total: tasks.length,
+      inProgress: tasks.filter((task) => task.status === 'in_progress').length,
+      overdue: tasks.filter(
+        (task) =>
+          task.status !== 'done' &&
+          isBefore(startOfDay(parseISO(task.dueDate)), today),
+      ).length,
+      done: tasks.filter((task) => task.status === 'done').length,
+    })
+  }),
+
   http.get('/api/tasks', async ({ request }) => {
     await delay(randomLatencyMs())
 

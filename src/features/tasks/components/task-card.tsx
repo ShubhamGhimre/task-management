@@ -1,6 +1,7 @@
+import { memo, useCallback } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from 'cn'
-import type { Task } from '../types'
+import type { TaskStatus, TaskWithAssignee } from '../types'
 import { getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
@@ -8,31 +9,39 @@ import { TaskActionsMenu } from './task-actions-menu'
 import { UserAvatar } from './user-avatar'
 
 interface TaskCardProps {
-  task: Task
-  index?: number
-  onView: (task: Task) => void
-  onEdit: (task: Task) => void
-  onDelete: (task: Task) => void
+  task: TaskWithAssignee
+  onView: (task: TaskWithAssignee) => void
+  onEdit: (task: TaskWithAssignee) => void
+  onDelete: (task: TaskWithAssignee) => void
+  onStatusChange: (task: TaskWithAssignee, status: TaskStatus) => void
 }
 
-export function TaskCard({
+// Memoized with stable parent callbacks and no index prop so deleting or updating
+// one card does not re-render unaffected cards.
+export const TaskCard = memo(function TaskCard({
   task,
-  index = 0,
   onView,
   onEdit,
   onDelete,
+  onStatusChange,
 }: TaskCardProps) {
   const prefersReducedMotion = useReducedMotion()
   const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
 
+  const handleStatusChange = useCallback(
+    (nextStatus: TaskStatus) => onStatusChange(task, nextStatus),
+    [onStatusChange, task],
+  )
+
   return (
     <motion.article
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
+      layout={!prefersReducedMotion}
+      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
       transition={{
-        duration: prefersReducedMotion ? 0 : 0.16,
-        delay: prefersReducedMotion ? 0 : Math.min(index * 0.015, 0.12),
+        duration: prefersReducedMotion ? 0 : 0.18,
         ease: [0.16, 1, 0.3, 1],
       }}
       className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:bg-muted/30"
@@ -63,7 +72,11 @@ export function TaskCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-border/60 pt-2.5 text-xs">
-        <StatusBadge status={task.status} />
+        <StatusBadge
+          status={task.status}
+          taskTitle={task.title}
+          onStatusChange={handleStatusChange}
+        />
         <PriorityBadge priority={task.priority} />
         <span
           className={cn(
@@ -77,12 +90,15 @@ export function TaskCard({
           {dueDate.overdue && <span className="sr-only"> (Overdue)</span>}
         </span>
         <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <UserAvatar name={task.assignedUser} className="size-5 text-[10px]" />
+          <UserAvatar
+            name={task.assignedUserName}
+            className="size-5 text-[10px]"
+          />
           <span className="truncate text-xs text-foreground">
-            {task.assignedUser}
+            {task.assignedUserName}
           </span>
         </span>
       </div>
     </motion.article>
   )
-}
+})

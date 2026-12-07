@@ -1,3 +1,4 @@
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LayoutGrid, LayoutList, RotateCcw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,13 +10,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from 'cn'
+import { useDebounce } from '../hooks/use-debounce'
 import type { TaskPriority, TaskStatus } from '../types'
 
 export type TaskSortOption =
-  | 'dueDate_asc'
-  | 'dueDate_desc'
   | 'createdAt_desc'
   | 'createdAt_asc'
+  | 'dueDate_asc'
+  | 'dueDate_desc'
 
 export type TaskViewMode = 'table' | 'grid'
 
@@ -34,10 +36,10 @@ const PRIORITY_ITEMS: Record<TaskPriority | 'all', string> = {
 }
 
 const SORT_ITEMS: Record<TaskSortOption, string> = {
-  dueDate_asc: 'Due date (soonest)',
-  dueDate_desc: 'Due date (latest)',
   createdAt_desc: 'Created (newest)',
   createdAt_asc: 'Created (oldest)',
+  dueDate_asc: 'Due date (soonest)',
+  dueDate_desc: 'Due date (latest)',
 }
 
 interface TaskFiltersProps {
@@ -52,27 +54,50 @@ interface TaskFiltersProps {
   onClearFilters?: () => void
   viewMode?: TaskViewMode
   onViewModeChange?: (mode: TaskViewMode) => void
+  hasActiveFilters?: boolean
 }
 
-export function TaskFilters({
+// Memoized so local search input state and dialog state changes do not cross-rerender filters or rows.
+export const TaskFilters = memo(function TaskFilters({
   search = '',
   onSearchChange,
   status = 'all',
   onStatusChange,
   priority = 'all',
   onPriorityChange,
-  sort = 'dueDate_asc',
+  sort = 'createdAt_desc',
   onSortChange,
   onClearFilters,
   viewMode = 'table',
   onViewModeChange,
+  hasActiveFilters = false,
 }: TaskFiltersProps) {
+  const [localSearch, setLocalSearch] = useState(search)
+  const [syncedSearch, setSyncedSearch] = useState(search)
+  const latestSearch = useRef(search)
+  const debouncedSearch = useDebounce(localSearch, 400)
+
+  if (search !== syncedSearch) {
+    setSyncedSearch(search)
+    setLocalSearch(search)
+  }
+
+  useLayoutEffect(() => {
+    latestSearch.current = search
+  }, [search])
+
+  useEffect(() => {
+    if (debouncedSearch !== latestSearch.current) {
+      onSearchChange?.(debouncedSearch)
+    }
+  }, [debouncedSearch, onSearchChange])
+
   return (
     <section
       aria-label="Task filters"
       className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="relative w-full min-w-0 lg:max-w-xs">
+      <div className="relative w-full min-w-0 lg:max-w-64 lg:flex-1">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -80,21 +105,15 @@ export function TaskFilters({
         <Input
           type="search"
           aria-label="Filter tasks"
-          value={onSearchChange ? search : undefined}
-          defaultValue={onSearchChange ? undefined : search}
-          onChange={(event) => onSearchChange?.(event.target.value)}
+          value={localSearch}
+          onChange={(event) => setLocalSearch(event.target.value)}
           placeholder="Filter tasks..."
           className="h-9 bg-card pr-8 pl-8 text-sm"
         />
-        <kbd
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground sm:inline-block"
-        >
-          /
-        </kbd>
+       
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center">
+      <div className="grid min-w-0 shrink-0 grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center lg:flex-nowrap">
         <Select
           value={status}
           items={STATUS_ITEMS}
@@ -104,7 +123,7 @@ export function TaskFilters({
         >
           <SelectTrigger
             aria-label="Filter by status"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-34"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-32"
           >
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
@@ -126,7 +145,7 @@ export function TaskFilters({
         >
           <SelectTrigger
             aria-label="Filter by priority"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-34"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-32"
           >
             <SelectValue placeholder="All priorities" />
           </SelectTrigger>
@@ -148,7 +167,7 @@ export function TaskFilters({
         >
           <SelectTrigger
             aria-label="Sort tasks"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-44"
+            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-42"
           >
             <SelectValue placeholder="Sort by" />
           </SelectTrigger>
@@ -165,7 +184,8 @@ export function TaskFilters({
           type="button"
           variant="ghost"
           onClick={onClearFilters}
-          className="h-9 w-full px-2.5 text-muted-foreground hover:text-foreground md:w-auto"
+          disabled={!hasActiveFilters}
+          className="h-9 w-full shrink-0 px-2.5 text-muted-foreground hover:text-foreground md:w-auto"
         >
           <RotateCcw className="size-3.5" />
           Reset
@@ -174,7 +194,7 @@ export function TaskFilters({
         <div
           role="group"
           aria-label="Task layout view"
-          className="hidden h-9 items-center rounded-lg border border-border bg-card p-0.5 md:inline-flex"
+          className="hidden h-9 shrink-0 items-center rounded-lg border border-border bg-card p-0.5 md:inline-flex"
         >
           <Button
             type="button"
@@ -212,4 +232,4 @@ export function TaskFilters({
       </div>
     </section>
   )
-}
+})

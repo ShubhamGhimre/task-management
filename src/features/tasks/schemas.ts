@@ -47,10 +47,14 @@ export const taskFiltersSchema = z.object({
   search: z.string().trim().catch(''),
   status: z.enum(['all', 'todo', 'in_progress', 'done']).catch('all'),
   priority: z.enum(['all', 'low', 'medium', 'high']).catch('all'),
-  sortBy: z.enum(['dueDate', 'createdAt']).catch('dueDate'),
-  order: z.enum(['asc', 'desc']).catch('asc'),
+  sortBy: z.enum(['dueDate', 'createdAt']).catch('createdAt'),
+  order: z.enum(['asc', 'desc']).catch('desc'),
   page: z.coerce.number().int().min(1).catch(1),
-  pageSize: z.coerce.number().int().min(1).max(100).catch(10),
+  pageSize: z
+    .coerce
+    .number()
+    .pipe(z.union([z.literal(10), z.literal(20), z.literal(50)]))
+    .catch(10),
 })
 
 export const paginatedTasksSchema = z.object({
@@ -67,6 +71,13 @@ export const userSchema = z.object({
   email: z.string().email(),
 })
 
+export const taskStatsSchema = z.object({
+  total: z.number().int().min(0),
+  inProgress: z.number().int().min(0),
+  overdue: z.number().int().min(0),
+  done: z.number().int().min(0),
+})
+
 export type TaskStatus = z.infer<typeof taskStatusSchema>
 export type TaskPriority = z.infer<typeof taskPrioritySchema>
 export type Task = z.infer<typeof taskSchema>
@@ -74,3 +85,4 @@ export type TaskFormValues = z.infer<typeof taskFormSchema>
 export type TaskFilters = z.infer<typeof taskFiltersSchema>
 export type PaginatedTasks = z.infer<typeof paginatedTasksSchema>
 export type User = z.infer<typeof userSchema>
+export type TaskStats = z.infer<typeof taskStatsSchema>

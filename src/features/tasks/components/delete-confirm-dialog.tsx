@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -7,21 +9,51 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { Task } from '../types'
+import { ApiError } from '../api/http'
+import { useDeleteTask } from '../hooks/use-task-mutations'
+import type { TaskWithAssignee } from '../types'
 
 interface DeleteConfirmDialogProps {
-  task?: Task | null
+  task?: TaskWithAssignee | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm?: () => void
 }
 
 export function DeleteConfirmDialog({
   task,
   open,
   onOpenChange,
-  onConfirm,
 }: DeleteConfirmDialogProps) {
+  const deleteMutation = useDeleteTask()
+  const deletingRef = useRef(false)
+  const isOpenRef = useRef(open)
+
+  useEffect(() => {
+    isOpenRef.current = open
+  }, [open])
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!task || deletingRef.current || deleteMutation.isPending) return
+    deletingRef.current = true
+
+    try {
+      await deleteMutation.mutateAsync(task.id)
+      if (isOpenRef.current) {
+        onOpenChange(false)
+      }
+    } catch (error) {
+      if (
+        isOpenRef.current &&
+        error instanceof ApiError &&
+        error.status === 404
+      ) {
+        onOpenChange(false)
+      }
+    } finally {
+      deletingRef.current = false
+    }
+  }, [deleteMutation, onOpenChange, task])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
@@ -32,7 +64,7 @@ export function DeleteConfirmDialog({
           <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
             This will permanently remove{' '}
             <span className="font-medium text-foreground">
-              <span className="break-words">
+              <span className="wrap-break-word">
                 {task?.title ? `"${task.title}"` : 'this task'}
               </span>
             </span>
@@ -51,11 +83,12 @@ export function DeleteConfirmDialog({
           <Button
             type="button"
             variant="destructive"
-            onClick={() => {
-              onConfirm?.()
-              onOpenChange(false)
-            }}
+            disabled={deleteMutation.isPending}
+            onClick={() => void handleConfirmDelete()}
           >
+            {deleteMutation.isPending && (
+              <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+            )}
             Delete
           </Button>
         </DialogFooter>

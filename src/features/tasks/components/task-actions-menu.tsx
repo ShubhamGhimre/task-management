@@ -7,13 +7,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { Task } from '../types'
+import type { TaskWithAssignee } from '../types'
 
 interface TaskActionsMenuProps {
-  task: Task
-  onView: (task: Task) => void
-  onEdit: (task: Task) => void
-  onDelete: (task: Task) => void
+  task: TaskWithAssignee
+  onView: (task: TaskWithAssignee) => void
+  onEdit: (task: TaskWithAssignee) => void
+  onDelete: (task: TaskWithAssignee) => void
 }
 
 export function TaskActionsMenu({
