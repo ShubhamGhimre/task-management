@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, LoaderCircle } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -25,7 +25,6 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { FilterSelect } from '@/components/filter-select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from 'cn'
 import { ApiError } from '../api/http'
@@ -97,6 +96,7 @@ interface ControlledSelectProps {
   placeholder: string
   groupLabel: string
   triggerRef?: React.Ref<HTMLButtonElement>
+  isClosingRef: React.RefObject<boolean>
 }
 
 function ControlledSelect({
@@ -107,6 +107,7 @@ function ControlledSelect({
   placeholder,
   groupLabel,
   triggerRef,
+  isClosingRef,
 }: ControlledSelectProps) {
   const isOpenRef = useRef(false)
 
@@ -119,11 +120,11 @@ function ControlledSelect({
       groupLabel={groupLabel}
       triggerRef={triggerRef}
       onBlur={() => {
-        if (!isOpenRef.current) onBlur()
+        if (!isOpenRef.current && !isClosingRef.current) onBlur()
       }}
       onOpenChange={(nextOpen) => {
         isOpenRef.current = nextOpen
-        if (!nextOpen) {
+        if (!nextOpen && !isClosingRef.current) {
           onBlur()
         }
       }}
@@ -140,6 +141,7 @@ interface AssigneeSelectFieldProps {
   onChange: (value: string) => void
   onBlur: () => void
   triggerRef: React.Ref<HTMLButtonElement>
+  isClosingRef: React.RefObject<boolean>
 }
 
 function AssigneeSelectField({
@@ -147,6 +149,7 @@ function AssigneeSelectField({
   onChange,
   onBlur,
   triggerRef,
+  isClosingRef,
 }: AssigneeSelectFieldProps) {
   const { data: users } = useSuspenseUsers()
   const userOptions = useMemo(
@@ -163,6 +166,7 @@ function AssigneeSelectField({
       placeholder="Select assignee"
       groupLabel="Assignee"
       triggerRef={triggerRef}
+      isClosingRef={isClosingRef}
     />
   )
 }
@@ -187,24 +191,23 @@ export function TaskFormDialog({
 
   const [serverError, setServerError] = useState<string | null>(null)
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
+  const [isClosing, setIsClosing] = useState(false)
 
   const titleInputRef = useRef<HTMLInputElement | null>(null)
   const submittingRef = useRef(false)
   const wasOpenRef = useRef(false)
   const prevTargetKeyRef = useRef<string | null>(null)
   const isOpenRef = useRef(open)
+  const isClosingRef = useRef(false)
+
+  const setClosing = useCallback((closing: boolean) => {
+    isClosingRef.current = closing
+    setIsClosing(closing)
+  }, [])
 
   useEffect(() => {
     isOpenRef.current = open
   }, [open])
-
-  const targetKey = open ? `${mode}:${task?.id ?? 'new'}` : 'closed'
-  const [syncedTargetKey, setSyncedTargetKey] = useState(targetKey)
-  if (targetKey !== syncedTargetKey) {
-    setSyncedTargetKey(targetKey)
-    setServerError(null)
-    setDiscardConfirmOpen(false)
-  }
 
   const form = useForm<TaskFormInput, unknown, TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
@@ -250,10 +253,12 @@ export function TaskFormDialog({
   const handleDialogOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (nextOpen) {
+        setClosing(false)
         onOpenChange(true)
         return
       }
 
+      setClosing(true)
       if (form.formState.isDirty) {
         setDiscardConfirmOpen(true)
         return
@@ -261,15 +266,23 @@ export function TaskFormDialog({
 
       onOpenChange(false)
     },
-    [form.formState.isDirty, onOpenChange],
+    [form.formState.isDirty, onOpenChange, setClosing],
   )
 
   const handleConfirmDiscard = useCallback(() => {
     setDiscardConfirmOpen(false)
     setServerError(null)
-    form.reset(getInitialFormValues(mode, task))
+    setClosing(true)
     onOpenChange(false)
-  }, [form, mode, onOpenChange, task])
+  }, [onOpenChange, setClosing])
+
+  const handleDiscardConfirmOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setDiscardConfirmOpen(nextOpen)
+      if (!nextOpen) setClosing(false)
+    },
+    [setClosing],
+  )
 
   const onValidSubmit = async (values: TaskFormValues) => {
     if (submittingRef.current || isPending) return
@@ -293,7 +306,6 @@ export function TaskFormDialog({
       }
 
       if (isOpenRef.current) {
-        form.reset(getInitialFormValues('create', null))
         onOpenChange(false)
       }
     } catch (error) {
@@ -301,7 +313,6 @@ export function TaskFormDialog({
 
       if (error instanceof ApiError) {
         if (error.status === 404) {
-          form.reset(getInitialFormValues('create', null))
           onOpenChange(false)
           return
         }
@@ -349,7 +360,8 @@ export function TaskFormDialog({
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           initialFocus={titleInputRef}
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-lg"
+          className="max-h-[85dvh] content-start overflow-y-auto sm:max-w-lg"
+          onCloseButtonPointerDown={(event) => event.preventDefault()}
         >
           <DialogHeader className="gap-1">
             <DialogTitle className="text-base font-semibold">
@@ -362,7 +374,7 @@ export function TaskFormDialog({
             </DialogDescription>
           </DialogHeader>
 
-          {serverError && (
+          {!isClosing && serverError && (
             <Alert variant="destructive">
               <AlertCircle />
               <AlertTitle>Unable to save task</AlertTitle>
@@ -381,22 +393,25 @@ export function TaskFormDialog({
                 name="title"
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-xs font-medium text-muted-foreground">
+                    <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                       Title
                     </FormLabel>
-                    <FormControl>
+                    <FormControl suppressError={isClosing}>
                       <Input
                         {...field}
                         ref={(node) => {
                           field.ref(node)
                           titleInputRef.current = node
                         }}
+                        onBlur={() => {
+                          if (!isClosingRef.current) field.onBlur()
+                        }}
                         autoFocus
                         placeholder="e.g. Audit API rate-limit headers"
                         className="h-9"
                       />
                     </FormControl>
-                    <FormMessage className="text-[11px]" />
+                    <FormMessage suppress={isClosing} className="text-[11px]" />
                   </FormItem>
                 )}
               />
@@ -407,7 +422,7 @@ export function TaskFormDialog({
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Description
                       </FormLabel>
                       <span
@@ -421,16 +436,19 @@ export function TaskFormDialog({
                         {descriptionValue.length}/{MAX_DESCRIPTION_LENGTH}
                       </span>
                     </div>
-                    <FormControl>
+                    <FormControl suppressError={isClosing}>
                       <Textarea
                         {...field}
                         value={field.value ?? ''}
+                        onBlur={() => {
+                          if (!isClosingRef.current) field.onBlur()
+                        }}
                         rows={3}
                         placeholder="Scope, acceptance criteria, or technical notes..."
                         className="text-sm"
                       />
                     </FormControl>
-                    <FormMessage className="text-[11px]" />
+                    <FormMessage suppress={isClosing} className="text-[11px]" />
                   </FormItem>
                 )}
               />
@@ -441,7 +459,7 @@ export function TaskFormDialog({
                   name="status"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Status
                       </FormLabel>
                       <ControlledSelect
@@ -452,8 +470,9 @@ export function TaskFormDialog({
                         placeholder="Select status"
                         groupLabel="Status"
                         triggerRef={field.ref}
+                        isClosingRef={isClosingRef}
                       />
-                      <FormMessage className="text-[11px]" />
+                      <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
                 />
@@ -463,7 +482,7 @@ export function TaskFormDialog({
                   name="priority"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Priority
                       </FormLabel>
                       <ControlledSelect
@@ -474,8 +493,9 @@ export function TaskFormDialog({
                         placeholder="Select priority"
                         groupLabel="Priority"
                         triggerRef={field.ref}
+                        isClosingRef={isClosingRef}
                       />
-                      <FormMessage className="text-[11px]" />
+                      <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
                 />
@@ -487,13 +507,16 @@ export function TaskFormDialog({
                   name="dueDate"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Due date
                       </FormLabel>
-                      <FormControl>
+                        <FormControl suppressError={isClosing}>
                         <Input
                           {...field}
                           type="date"
+                          onBlur={() => {
+                            if (!isClosingRef.current) field.onBlur()
+                          }}
                           className="h-9 font-mono text-xs tabular-nums"
                         />
                       </FormControl>
@@ -502,7 +525,7 @@ export function TaskFormDialog({
                           Past due — will be flagged as overdue.
                         </FormDescription>
                       )}
-                      <FormMessage className="text-[11px]" />
+                      <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
                 />
@@ -512,18 +535,17 @@ export function TaskFormDialog({
                   name="assignedUserId"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                      <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Assignee
                       </FormLabel>
-                      <Suspense fallback={<Skeleton className="h-9 w-full" />}>
-                        <AssigneeSelectField
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          triggerRef={field.ref}
-                        />
-                      </Suspense>
-                      <FormMessage className="text-[11px]" />
+                      <AssigneeSelectField
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        triggerRef={field.ref}
+                        isClosingRef={isClosingRef}
+                      />
+                      <FormMessage suppress={isClosing} className="text-[11px]" />
                     </FormItem>
                   )}
                 />
@@ -533,6 +555,7 @@ export function TaskFormDialog({
                 <Button
                   type="button"
                   variant="outline"
+                  onPointerDown={(event) => event.preventDefault()}
                   onClick={() => handleDialogOpenChange(false)}
                 >
                   Cancel
@@ -549,7 +572,10 @@ export function TaskFormDialog({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+      <Dialog
+        open={discardConfirmOpen}
+        onOpenChange={handleDiscardConfirmOpenChange}
+      >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader className="gap-1.5">
             <DialogTitle className="text-base font-semibold">

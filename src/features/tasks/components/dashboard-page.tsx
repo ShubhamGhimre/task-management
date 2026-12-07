@@ -6,10 +6,15 @@ import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { ModeToggle } from '@/components/mode-toggle'
 import { QueryErrorBoundary } from '@/components/query-error-boundary'
+import { Spinner } from '@/components/spinner'
 import { TaskCardSkeleton } from '@/components/task-card-skeleton'
 import { TaskTableSkeleton } from '@/components/task-table-skeleton'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useThrottledCallback } from '@/hooks/use-throttled-callback'
 import { cn } from 'cn'
 import { useTaskDialogs } from '../hooks/use-task-dialogs'
@@ -29,9 +34,13 @@ import {
 } from './task-filters'
 import { TaskPagination } from './task-pagination'
 import { TaskTable } from './task-table'
+import {
+  loadTaskFormDialog,
+  preloadTaskFormDialog,
+} from './task-form-dialog-loader'
 
 const LazyTaskFormDialog = lazy(() =>
-  import('./task-form-dialog').then((module) => ({
+  loadTaskFormDialog().then((module) => ({
     default: module.TaskFormDialog,
   })),
 )
@@ -68,8 +77,10 @@ function TaskCountBadge() {
 // Isolated from DashboardPage so throttled scroll updates only re-render the sticky header.
 const DashboardHeader = memo(function DashboardHeader({
   onOpenCreate,
+  onPreloadForm,
 }: {
   onOpenCreate: () => void
+  onPreloadForm: () => void
 }) {
   const [isScrolled, setIsScrolled] = useState(false)
   const queryClient = useQueryClient()
@@ -145,6 +156,9 @@ const DashboardHeader = memo(function DashboardHeader({
         <Button
           type="button"
           onClick={onOpenCreate}
+          onMouseEnter={onPreloadForm}
+          onFocus={onPreloadForm}
+          onPointerDown={onPreloadForm}
           className="flex-1 sm:flex-initial"
         >
           <Plus className="size-4" />
@@ -382,6 +396,31 @@ export function DashboardPage() {
     hasActiveFilters,
   } = useTaskFilters()
   const [viewMode, setViewMode] = useState<TaskViewMode>('table')
+
+  useEffect(() => {
+    type IdleWindow = Window & {
+      requestIdleCallback?: (callback: () => void) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    const idleWindow = window as IdleWindow
+    let idleHandle: number | undefined
+    let timeoutHandle: ReturnType<typeof window.setTimeout> | undefined
+
+    if (idleWindow.requestIdleCallback) {
+      idleHandle = idleWindow.requestIdleCallback(preloadTaskFormDialog)
+    } else {
+      timeoutHandle = window.setTimeout(preloadTaskFormDialog, 0)
+    }
+
+    return () => {
+      if (idleHandle !== undefined) {
+        idleWindow.cancelIdleCallback?.(idleHandle)
+      }
+      if (timeoutHandle !== undefined) {
+        window.clearTimeout(timeoutHandle)
+      }
+    }
+  }, [])
   const {
     state: dialogs,
     openView,
@@ -427,7 +466,10 @@ export function DashboardPage() {
   return (
     <div className="min-h-screen min-w-0 bg-background text-foreground">
       <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 pb-5 sm:gap-5 sm:px-6 sm:pb-6">
-        <DashboardHeader onOpenCreate={openCreate} />
+        <DashboardHeader
+          onOpenCreate={openCreate}
+          onPreloadForm={preloadTaskFormDialog}
+        />
 
         <TaskStatsSection />
 
@@ -474,18 +516,19 @@ export function DashboardPage() {
       {dialogs.hasLoadedForm && (
         <Suspense
           fallback={
-            <div
-              role="status"
-              aria-label="Loading task form"
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 p-4 backdrop-blur-xs"
-            >
-              <div className="h-80 w-full max-w-lg rounded-xl border border-border bg-card p-4 shadow-lg">
-                <Skeleton className="h-full w-full" />
-              </div>
-            </div>
+            <Dialog open={dialogs.formOpen} onOpenChange={setFormOpen}>
+              <DialogContent
+                className="max-h-[85dvh] content-start overflow-y-auto sm:max-w-lg"
+                onCloseButtonPointerDown={(event) => event.preventDefault()}
+              >
+                <DialogTitle className="sr-only">Loading task form</DialogTitle>
+                <Spinner className="min-h-32" />
+              </DialogContent>
+            </Dialog>
           }
         >
           <LazyTaskFormDialog
+            key={dialogs.formSession}
             mode={dialogs.formMode}
             task={dialogs.editingTask}
             open={dialogs.formOpen}

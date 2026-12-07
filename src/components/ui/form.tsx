@@ -72,27 +72,35 @@ function useFormField() {
   }
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+function FormLabel({
+  className,
+  suppressError = false,
+  ...props
+}: React.ComponentProps<typeof Label> & { suppressError?: boolean }) {
   const { error, formItemId } = useFormField()
 
   return (
     <Label
-      className={cn(error && 'text-destructive', className)}
+      className={cn(error && !suppressError && 'text-destructive', className)}
       htmlFor={formItemId}
       {...props}
     />
   )
 }
 
-function FormControl({ children, ...props }: React.ComponentProps<'div'>) {
+function FormControl({
+  children,
+  suppressError = false,
+  ...props
+}: React.ComponentProps<'div'> & { suppressError?: boolean }) {
   const { error, formDescriptionId, formItemId, formMessageId } = useFormField()
   const control = React.Children.only(children) as React.ReactElement
 
   return React.cloneElement(control, {
-    'aria-describedby': error
+    'aria-describedby': error && !suppressError
       ? `${formDescriptionId} ${formMessageId}`
       : formDescriptionId,
-    'aria-invalid': Boolean(error),
+    'aria-invalid': Boolean(error && !suppressError),
     id: formItemId,
     ...props,
   })
@@ -116,12 +124,13 @@ function FormDescription({
 function FormMessage({
   className,
   children,
+  suppress = false,
   ...props
-}: React.ComponentProps<'p'>) {
+}: React.ComponentProps<'p'> & { suppress?: boolean }) {
   const { error, formMessageId } = useFormField()
   const body = error ? String(error.message ?? '') : children
 
-  if (!body) return null
+  if (suppress || !body) return null
 
   return (
     <p

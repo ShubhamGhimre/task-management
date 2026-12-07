@@ -13,6 +13,7 @@ import type { TaskWithAssignee } from '../types'
 import { formatTaskDate, getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
+import { preloadTaskFormDialog } from './task-form-dialog-loader'
 import { UserAvatar } from './user-avatar'
 
 interface TaskDetailDialogProps {
@@ -129,6 +130,9 @@ export function TaskDetailDialog({
             </Button>
             <Button
               type="button"
+              onMouseEnter={preloadTaskFormDialog}
+              onFocus={preloadTaskFormDialog}
+              onPointerDown={preloadTaskFormDialog}
               onClick={() => {
                 onOpenChange(false)
                 onEdit?.(task)

@@ -1,5 +1,6 @@
 import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { preloadTaskFormDialog } from './task-form-dialog-loader'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +43,12 @@ export function TaskActionsMenu({
           <Eye className="size-3.5" />
           View
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onEdit(task)}>
+        <DropdownMenuItem
+          onMouseEnter={preloadTaskFormDialog}
+          onFocus={preloadTaskFormDialog}
+          onPointerDown={preloadTaskFormDialog}
+          onClick={() => onEdit(task)}
+        >
           <Pencil className="size-3.5" />
           Edit
         </DropdownMenuItem>

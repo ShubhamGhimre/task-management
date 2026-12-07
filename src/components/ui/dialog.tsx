@@ -43,9 +43,11 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onCloseButtonPointerDown,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  onCloseButtonPointerDown?: React.PointerEventHandler<HTMLButtonElement>
 }) {
   return (
     <DialogPortal>
@@ -67,6 +69,7 @@ function DialogContent({
                 variant="ghost"
                 className="absolute top-2 right-2"
                 size="icon-sm"
+                onPointerDown={onCloseButtonPointerDown}
               />
             }
           >

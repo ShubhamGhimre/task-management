@@ -6,6 +6,7 @@ export interface TaskDialogsState {
   viewingTask: TaskWithAssignee | null
   formOpen: boolean
   hasLoadedForm: boolean
+  formSession: number
   formMode: 'create' | 'edit'
   editingTask: Task | null
   deleteOpen: boolean
@@ -26,6 +27,7 @@ const INITIAL_STATE: TaskDialogsState = {
   viewingTask: null,
   formOpen: false,
   hasLoadedForm: false,
+  formSession: 0,
   formMode: 'create',
   editingTask: null,
   deleteOpen: false,
@@ -55,6 +57,7 @@ function taskDialogsReducer(
         editingTask: null,
         formOpen: true,
         hasLoadedForm: true,
+        formSession: state.formSession + 1,
       }
     case 'OPEN_EDIT':
       return {
@@ -63,6 +66,7 @@ function taskDialogsReducer(
         editingTask: action.task,
         formOpen: true,
         hasLoadedForm: true,
+        formSession: state.formSession + 1,
       }
     case 'SET_FORM_OPEN':
       return {
