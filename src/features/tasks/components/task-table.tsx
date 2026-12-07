@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 import {
   Table,
   TableBody,
@@ -18,6 +18,7 @@ import { UserAvatar } from './user-avatar'
 
 interface TaskRowProps {
   task: TaskWithAssignee
+  prefersReducedMotion: boolean
   onViewTask: (task: TaskWithAssignee) => void
   onEditTask: (task: TaskWithAssignee) => void
   onDeleteTask: (task: TaskWithAssignee) => void
@@ -28,12 +29,12 @@ interface TaskRowProps {
 // one row does not re-render unaffected rows.
 const TaskRow = memo(function TaskRow({
   task,
+  prefersReducedMotion,
   onViewTask,
   onEditTask,
   onDeleteTask,
   onStatusChange,
 }: TaskRowProps) {
-  const prefersReducedMotion = useReducedMotion()
   const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
 
@@ -44,14 +45,9 @@ const TaskRow = memo(function TaskRow({
 
   return (
     <m.tr
-      data-slot="table-row"
-      initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-      transition={{
-        duration: prefersReducedMotion ? 0 : 0.18,
-        ease: [0.16, 1, 0.3, 1],
-      }}
+      initial={prefersReducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
       className="transition-colors hover:bg-muted/40 has-aria-expanded:bg-muted/40"
     >
       <TableCell className="py-2.5 pr-3 pl-3.5 align-middle">
@@ -126,7 +122,6 @@ const TaskRow = memo(function TaskRow({
 
 interface TaskTableProps {
   tasks: TaskWithAssignee[]
-  listKey: string
   onViewTask: (task: TaskWithAssignee) => void
   onEditTask: (task: TaskWithAssignee) => void
   onDeleteTask: (task: TaskWithAssignee) => void
@@ -136,12 +131,13 @@ interface TaskTableProps {
 // Memoized so opening/closing dialogs or typing in search before debounce does not re-render the table.
 export const TaskTable = memo(function TaskTable({
   tasks,
-  listKey,
   onViewTask,
   onEditTask,
   onDeleteTask,
   onStatusChange,
 }: TaskTableProps) {
+  const prefersReducedMotion = Boolean(useReducedMotion())
+
   return (
     <div className="table-scroll-area hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card md:block">
       <Table
@@ -170,20 +166,18 @@ export const TaskTable = memo(function TaskTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        {/* Keying TableBody by the active filter/page key prevents AnimatePresence from animating on page or filter switches, restricting animations to row add/remove. */}
-        <TableBody key={listKey} className="divide-y divide-border">
-          <AnimatePresence initial={false}>
-            {tasks.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                onViewTask={onViewTask}
-                onEditTask={onEditTask}
-                onDeleteTask={onDeleteTask}
-                onStatusChange={onStatusChange}
-              />
-            ))}
-          </AnimatePresence>
+        <TableBody className="divide-y divide-border">
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              prefersReducedMotion={prefersReducedMotion}
+              onViewTask={onViewTask}
+              onEditTask={onEditTask}
+              onDeleteTask={onDeleteTask}
+              onStatusChange={onStatusChange}
+            />
+          ))}
         </TableBody>
       </Table>
     </div>

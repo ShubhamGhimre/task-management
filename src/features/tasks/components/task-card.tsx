@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react'
-import { m, useReducedMotion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { cn } from 'cn'
 import type { TaskStatus, TaskWithAssignee } from '../types'
 import { getTaskDueDate } from '../utils'
@@ -10,22 +10,23 @@ import { UserAvatar } from './user-avatar'
 
 interface TaskCardProps {
   task: TaskWithAssignee
+  prefersReducedMotion: boolean
   onView: (task: TaskWithAssignee) => void
   onEdit: (task: TaskWithAssignee) => void
   onDelete: (task: TaskWithAssignee) => void
   onStatusChange: (task: TaskWithAssignee, status: TaskStatus) => void
 }
 
-// Memoized with stable parent callbacks and no index prop so deleting or updating
-// one card does not re-render unaffected cards.
+// Memoized with stable parent callbacks so deleting or updating one card does
+// not re-render unaffected cards.
 export const TaskCard = memo(function TaskCard({
   task,
+  prefersReducedMotion,
   onView,
   onEdit,
   onDelete,
   onStatusChange,
 }: TaskCardProps) {
-  const prefersReducedMotion = useReducedMotion()
   const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
 
@@ -36,14 +37,16 @@ export const TaskCard = memo(function TaskCard({
 
   return (
     <m.article
-      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
+      whileHover={
+        prefersReducedMotion ? undefined : { y: -2, transition: { duration: 0.15 } }
+      }
       transition={{
-        duration: prefersReducedMotion ? 0 : 0.18,
+        duration: prefersReducedMotion ? 0 : 0.22,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:bg-muted/30"
+      className="flex h-full min-h-29 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-[background-color,border-color,box-shadow] duration-200 hover:bg-muted/30 hover:shadow-sm"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">

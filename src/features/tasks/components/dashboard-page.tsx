@@ -1,7 +1,25 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { m, useReducedMotion, useTransform } from 'framer-motion'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
-import { LoaderCircle, Plus, RefreshCw } from 'lucide-react'
+import {
+  Activity,
+  CalendarClock,
+  CircleCheck,
+  ListTodo,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  type LucideIcon,
+} from 'lucide-react'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { ModeToggle } from '@/components/mode-toggle'
@@ -15,6 +33,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useAnimatedNumber } from '@/hooks/use-animated-number'
 import { useThrottledCallback } from '@/hooks/use-throttled-callback'
 import { cn } from 'cn'
 import { useTaskDialogs } from '../hooks/use-task-dialogs'
@@ -83,6 +102,7 @@ const DashboardHeader = memo(function DashboardHeader({
   onPreloadForm: () => void
 }) {
   const [isScrolled, setIsScrolled] = useState(false)
+  const prefersReducedMotion = useReducedMotion()
   const queryClient = useQueryClient()
   const listsFetching = useIsFetching({ queryKey: queryKeys.tasks.lists() })
   const statsFetching = useIsFetching({ queryKey: queryKeys.tasks.stats() })
@@ -125,17 +145,55 @@ const DashboardHeader = memo(function DashboardHeader({
     >
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+          <m.h1
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.35,
+              delay: prefersReducedMotion ? 0 : 0.02,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
+          >
             Task Dashboard
-          </h1>
-          <TaskCountBadge />
+          </m.h1>
+          <m.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.35,
+              delay: prefersReducedMotion ? 0 : 0.08,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            className="inline-flex"
+          >
+            <TaskCountBadge />
+          </m.div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <m.p
+          initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: prefersReducedMotion ? 0 : 0.35,
+            delay: prefersReducedMotion ? 0 : 0.12,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="text-xs text-muted-foreground"
+        >
           Active sprint queue and backlog triage
-        </p>
+        </m.p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <m.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: prefersReducedMotion ? 0 : 0.35,
+          delay: prefersReducedMotion ? 0 : 0.18,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="flex shrink-0 items-center gap-2"
+      >
         <ModeToggle />
         <Button
           type="button"
@@ -164,41 +222,161 @@ const DashboardHeader = memo(function DashboardHeader({
           <Plus className="size-4" />
           New Task
         </Button>
-      </div>
+      </m.div>
     </header>
+  )
+})
+
+type StatTone = 'total' | 'progress' | 'overdue' | 'done'
+
+const STAT_TONES: Record<
+  StatTone,
+  { icon: string; accent: string; border: string; pulse?: boolean }
+> = {
+  total: {
+    icon: 'bg-primary/10 text-primary',
+    accent: 'bg-primary/60',
+    border: 'hover:border-primary/40',
+  },
+  progress: {
+    icon: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+    accent: 'bg-sky-500/60',
+    border: 'hover:border-sky-500/40',
+  },
+  overdue: {
+    icon: 'bg-destructive/10 text-destructive',
+    accent: 'bg-destructive/60',
+    border: 'hover:border-destructive/40',
+    pulse: true,
+  },
+  done: {
+    icon: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    accent: 'bg-emerald-500/60',
+    border: 'hover:border-emerald-500/40',
+  },
+}
+
+interface StatCardProps {
+  label: string
+  value: number | undefined
+  icon: LucideIcon
+  tone: StatTone
+  index: number
+  pending: boolean
+}
+
+const StatCard = memo(function StatCard({
+  label,
+  value,
+  icon: Icon,
+  tone,
+  index,
+  pending,
+}: StatCardProps) {
+  const prefersReducedMotion = useReducedMotion()
+  const animatedValue = useAnimatedNumber(value ?? 0, !prefersReducedMotion)
+  const displayValue = useTransform(animatedValue, (latest) => Math.round(latest))
+  const styles = STAT_TONES[tone]
+
+  return (
+    <m.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.4,
+        delay: prefersReducedMotion ? 0 : 0.08 + index * 0.07,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      className={cn(
+        'group relative min-w-0 overflow-hidden rounded-lg border border-border bg-card px-3 py-2.5 transition-[border-color,box-shadow] duration-200 hover:shadow-sm',
+        styles.border,
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-xs text-muted-foreground">{label}</p>
+        <span
+          className={cn(
+            'flex size-6 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none',
+            styles.icon,
+          )}
+        >
+          <Icon
+            aria-hidden="true"
+            className={cn(
+              'size-3.5',
+              styles.pulse && 'stat-icon-pulse motion-reduce:animate-none',
+            )}
+          />
+        </span>
+      </div>
+      {pending ? (
+        <div
+          aria-label={`Loading ${label.toLowerCase()}`}
+          className="mt-1 h-6 w-10 animate-pulse rounded bg-muted motion-reduce:animate-none"
+        />
+      ) : (
+        <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+          <m.span>{displayValue}</m.span>
+        </p>
+      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 opacity-70 transition-transform duration-300 group-hover:scale-x-100 motion-reduce:scale-x-100 motion-reduce:transition-none',
+          styles.accent,
+        )}
+      />
+    </m.div>
   )
 })
 
 const TaskStatsSection = memo(function TaskStatsSection() {
   const statsQuery = useTaskStats()
 
+  const cards: Array<{
+    label: string
+    value: number | undefined
+    icon: LucideIcon
+    tone: StatTone
+  }> = [
+    {
+      label: 'Total tasks',
+      value: statsQuery.data?.total,
+      icon: ListTodo,
+      tone: 'total',
+    },
+    {
+      label: 'In progress',
+      value: statsQuery.data?.inProgress,
+      icon: Activity,
+      tone: 'progress',
+    },
+    {
+      label: 'Overdue',
+      value: statsQuery.data?.overdue,
+      icon: CalendarClock,
+      tone: 'overdue',
+    },
+    {
+      label: 'Completed',
+      value: statsQuery.data?.done,
+      icon: CircleCheck,
+      tone: 'done',
+    },
+  ]
+
   return (
     <section
       aria-label="Task statistics"
       className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"
     >
-      {[
-        { label: 'Total tasks', value: statsQuery.data?.total },
-        { label: 'In progress', value: statsQuery.data?.inProgress },
-        { label: 'Overdue', value: statsQuery.data?.overdue },
-        { label: 'Completed', value: statsQuery.data?.done },
-      ].map((stat) => (
-        <div
-          key={stat.label}
-          className="min-w-0 rounded-lg border border-border bg-card px-3 py-2.5"
-        >
-          <p className="truncate text-xs text-muted-foreground">{stat.label}</p>
-          {statsQuery.isPending ? (
-            <div
-              aria-label={`Loading ${stat.label.toLowerCase()}`}
-              className="mt-1 h-6 w-10 animate-pulse rounded bg-muted motion-reduce:animate-none"
-            />
-          ) : (
-            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
-              {stat.value ?? '—'}
-            </p>
-          )}
-        </div>
+      {cards.map((card, index) => (
+        <StatCard
+          key={card.label}
+          {...card}
+          index={index}
+          pending={statsQuery.isPending}
+        />
       ))}
     </section>
   )
@@ -236,6 +414,7 @@ const TaskResults = memo(function TaskResults({
   const query = useTasks({ ...filters, simulateError })
   const usersQuery = useUsers()
   const { mutate: updateTask } = useUpdateTask()
+  const prefersReducedMotion = Boolean(useReducedMotion())
 
   const handleQuickStatusChange = useCallback(
     (task: TaskWithAssignee, status: TaskStatus) => {
@@ -267,7 +446,7 @@ const TaskResults = memo(function TaskResults({
     [query.data?.data, userNames],
   )
 
-  const listKey = `${filters.page}|${filters.pageSize}|${filters.status}|${filters.priority}|${filters.sortBy}|${filters.order}|${filters.search}`
+  const clampedPageRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (
@@ -275,8 +454,12 @@ const TaskResults = memo(function TaskResults({
       query.data.totalPages > 0 &&
       filters.page > query.data.totalPages
     ) {
+      if (clampedPageRef.current === filters.page) return
+      clampedPageRef.current = filters.page
       onPageChange(query.data.totalPages)
+      return
     }
+    clampedPageRef.current = null
   }, [filters.page, onPageChange, query.data])
 
   if (query.isError) {
@@ -333,54 +516,60 @@ const TaskResults = memo(function TaskResults({
           <span className="sr-only">Updating tasks</span>
         </div>
       )}
-      <div
-        className={`space-y-3 transition-opacity duration-200 motion-reduce:transition-none ${
-          query.isFetching ? 'opacity-60' : 'opacity-100'
-        }`}
+      <m.div
+        key={viewMode}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: prefersReducedMotion ? 0 : 0.24,
+          ease: [0.16, 1, 0.3, 1],
+        }}
       >
-        {viewMode === 'table' && (
-          <TaskTable
-            tasks={tasks}
-            listKey={listKey}
-            onViewTask={onViewTask}
-            onEditTask={onEditTask}
-            onDeleteTask={onDeleteTask}
-            onStatusChange={handleQuickStatusChange}
-          />
-        )}
-
-        {/* Keying the card list by listKey ensures page/filter changes do not animate every card, only add/remove within the active view. */}
         <div
-          key={listKey}
-          className={
-            viewMode === 'grid'
-              ? 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
-              : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
-          }
+          className={`space-y-3 transition-opacity duration-200 motion-reduce:transition-none ${
+            query.isFetching ? 'opacity-60' : 'opacity-100'
+          }`}
         >
-          <AnimatePresence initial={false} mode="popLayout">
+          {viewMode === 'table' && (
+            <TaskTable
+              tasks={tasks}
+              onViewTask={onViewTask}
+              onEditTask={onEditTask}
+              onDeleteTask={onDeleteTask}
+              onStatusChange={handleQuickStatusChange}
+            />
+          )}
+
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
+                : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
+            }
+          >
             {tasks.map((task) => (
               <TaskCard
                 key={task.id}
                 task={task}
+                prefersReducedMotion={prefersReducedMotion}
                 onView={onViewTask}
                 onEdit={onEditTask}
                 onDelete={onDeleteTask}
                 onStatusChange={handleQuickStatusChange}
               />
             ))}
-          </AnimatePresence>
-        </div>
+          </div>
 
-        <TaskPagination
-          currentPage={query.data.page}
-          totalPages={query.data.totalPages}
-          pageSize={query.data.pageSize}
-          totalItems={query.data.total}
-          onPageChange={onPageChange}
-          onPageSizeChange={onPageSizeChange}
-        />
-      </div>
+          <TaskPagination
+            currentPage={query.data.page}
+            totalPages={query.data.totalPages}
+            pageSize={query.data.pageSize}
+            totalItems={query.data.total}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        </div>
+      </m.div>
     </section>
   )
 })

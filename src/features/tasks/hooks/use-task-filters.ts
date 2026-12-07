@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { startTransition, useCallback, useMemo } from 'react'
 import { Route } from '@/routes'
 import { DEFAULT_FILTERS, type TaskFilters } from '../schemas'
 
@@ -31,13 +31,15 @@ export function useTaskFilters() {
 
   const setFilter = useCallback(
     <K extends FilterKey>(key: K, value: TaskFilters[K]) => {
-      void navigate({
-        search: (previous) => ({
-          ...previous,
-          [key]: value,
-          ...(key === 'page' ? {} : { page: 1 }),
-        }),
-        replace: true,
+      startTransition(() => {
+        void navigate({
+          search: (previous) => ({
+            ...previous,
+            [key]: value,
+            ...(key === 'page' ? {} : { page: 1 }),
+          }),
+          replace: true,
+        })
       })
     },
     [navigate],
@@ -50,16 +52,20 @@ export function useTaskFilters() {
 
   const setSort = useCallback(
     (sortBy: TaskFilters['sortBy'], order: TaskFilters['order']) => {
-      void navigate({
-        search: (previous) => ({ ...previous, sortBy, order, page: 1 }),
-        replace: true,
+      startTransition(() => {
+        void navigate({
+          search: (previous) => ({ ...previous, sortBy, order, page: 1 }),
+          replace: true,
+        })
       })
     },
     [navigate],
   )
 
   const clearFilters = useCallback(() => {
-    void navigate({ search: DEFAULT_FILTERS, replace: true })
+    startTransition(() => {
+      void navigate({ search: DEFAULT_FILTERS, replace: true })
+    })
   }, [navigate])
 
   const hasActiveFilters =
