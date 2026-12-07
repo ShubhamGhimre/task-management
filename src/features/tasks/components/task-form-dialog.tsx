@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { ASSIGNABLE_USERS } from '../sample-data'
+import type { Task, TaskPriority, TaskStatus } from '../types'
+
+const STATUS_OPTIONS: Record<TaskStatus, string> = {
+  todo: 'To Do',
+  in_progress: 'In Progress',
+  done: 'Done',
+}
+
+const PRIORITY_OPTIONS: Record<TaskPriority, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+}
+
+const USER_OPTIONS: Record<string, string> = Object.fromEntries(
+  ASSIGNABLE_USERS.map((user) => [user, user]),
+)
+
+interface FormFieldSlotProps {
+  id: string
+  label: string
+  error?: string
+  children: ReactNode
+}
+
+function FormFieldSlot({ id, label, error, children }: FormFieldSlotProps) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      <p
+        aria-live="polite"
+        className="min-h-4 text-xs text-destructive"
+      >
+        {error ?? ''}
+      </p>
+    </div>
+  )
+}
+
+interface TaskFormDialogProps {
+  mode: 'create' | 'edit'
+  task?: Task | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSave?: () => void
+}
+
+export function TaskFormDialog({
+  mode,
+  task,
+  open,
+  onOpenChange,
+  onSave,
+}: TaskFormDialogProps) {
+  const isEdit = mode === 'edit'
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {isEdit ? 'Edit Task' : 'Create New Task'}
+          </DialogTitle>
+          <DialogDescription>
+            {isEdit
+              ? 'Update the task details below and save your changes.'
+              : 'Fill out the fields below to add a new task to the dashboard.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          key={`${mode}-${task?.id ?? 'new'}-${String(open)}`}
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSave?.()
+            onOpenChange(false)
+          }}
+          className="space-y-1"
+        >
+          <FormFieldSlot id="task-title" label="Title">
+            <Input
+              id="task-title"
+              name="title"
+              defaultValue={isEdit ? (task?.title ?? '') : ''}
+              placeholder="e.g. Review API rate limits"
+            />
+          </FormFieldSlot>
+
+          <FormFieldSlot id="task-description" label="Description">
+            <Textarea
+              id="task-description"
+              name="description"
+              rows={3}
+              defaultValue={isEdit ? (task?.description ?? '') : ''}
+              placeholder="Add relevant context, links, or acceptance criteria..."
+            />
+          </FormFieldSlot>
+
+          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+            <FormFieldSlot id="task-status" label="Status">
+              <Select
+                defaultValue={isEdit ? (task?.status ?? 'todo') : 'todo'}
+                items={STATUS_OPTIONS}
+              >
+                <SelectTrigger id="task-status" className="w-full">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormFieldSlot>
+
+            <FormFieldSlot id="task-priority" label="Priority">
+              <Select
+                defaultValue={isEdit ? (task?.priority ?? 'medium') : 'medium'}
+                items={PRIORITY_OPTIONS}
+              >
+                <SelectTrigger id="task-priority" className="w-full">
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PRIORITY_OPTIONS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormFieldSlot>
+          </div>
+
+          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+            <FormFieldSlot id="task-due-date" label="Due Date">
+              <Input
+                id="task-due-date"
+                name="dueDate"
+                type="date"
+                defaultValue={isEdit ? (task?.dueDate ?? '') : ''}
+              />
+            </FormFieldSlot>
+
+            <FormFieldSlot id="task-assignee" label="Assigned User">
+              <Select
+                defaultValue={isEdit ? (task?.assignedUser ?? '') : ''}
+                items={USER_OPTIONS}
+              >
+                <SelectTrigger id="task-assignee" className="w-full">
+                  <SelectValue placeholder="Select team member" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ASSIGNABLE_USERS.map((user) => (
+                    <SelectItem key={user} value={user}>
+                      {user}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormFieldSlot>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">
+              {isEdit ? 'Save changes' : 'Save task'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
