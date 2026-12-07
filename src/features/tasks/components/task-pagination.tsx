@@ -7,13 +7,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { FilterSelect } from '@/components/filter-select'
 import type { TaskFilters } from '../schemas'
 
 export type TaskPageSize = TaskFilters['pageSize']
@@ -88,30 +82,19 @@ export function TaskPagination({
         </p>
 
         {onPageSizeChange && (
-          <Select
+          <FilterSelect
             value={String(safePageSize)}
-            items={PAGE_SIZE_ITEMS}
+            options={Object.entries(PAGE_SIZE_ITEMS).map(([value, label]) => ({ value, label }))}
+            placeholder="10 / page"
+            aria-label="Rows per page"
+            groupLabel="Rows per page"
             onValueChange={(value) => {
               if (value === '10' || value === '20' || value === '50') {
                 onPageSizeChange(Number(value) as TaskPageSize)
               }
             }}
-          >
-            <SelectTrigger
-              aria-label="Rows per page"
-              size="sm"
-              className="h-8 w-28 bg-card text-xs data-[size=sm]:h-8"
-            >
-              <SelectValue placeholder="10 / page" />
-            </SelectTrigger>
-            <SelectContent align="start">
-              {Object.entries(PAGE_SIZE_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            className="w-full sm:w-[160px]"
+          />
         )}
       </div>
 

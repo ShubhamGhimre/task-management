@@ -2,13 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LayoutGrid, LayoutList, RotateCcw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { FilterSelect } from '@/components/filter-select'
 import { cn } from 'cn'
 import { useDebounce } from '../hooks/use-debounce'
 import type { TaskPriority, TaskStatus } from '../types'
@@ -114,70 +108,32 @@ export const TaskFilters = memo(function TaskFilters({
       </div>
 
       <div className="grid min-w-0 shrink-0 grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center lg:flex-nowrap">
-        <Select
+        <FilterSelect
           value={status}
-          items={STATUS_ITEMS}
-          onValueChange={(value) => {
-            if (value) onStatusChange?.(value as TaskStatus | 'all')
-          }}
-        >
-          <SelectTrigger
-            aria-label="Filter by status"
-          >
-            <SelectValue placeholder="All statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(STATUS_ITEMS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onValueChange={(value) => onStatusChange?.(value as TaskStatus | 'all')}
+          options={Object.entries(STATUS_ITEMS).map(([value, label]) => ({ value, label }))}
+          placeholder="All statuses"
+          aria-label="Filter by status"
+          groupLabel="Status"
+        />
 
-        <Select
+        <FilterSelect
           value={priority}
-          items={PRIORITY_ITEMS}
-          onValueChange={(value) => {
-            if (value) onPriorityChange?.(value as TaskPriority | 'all')
-          }}
-        >
-          <SelectTrigger
-            aria-label="Filter by priority"
-            className=""
-          >
-            <SelectValue placeholder="All priorities" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(PRIORITY_ITEMS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onValueChange={(value) => onPriorityChange?.(value as TaskPriority | 'all')}
+          options={Object.entries(PRIORITY_ITEMS).map(([value, label]) => ({ value, label }))}
+          placeholder="All priorities"
+          aria-label="Filter by priority"
+          groupLabel="Priority"
+        />
 
-        <Select
+        <FilterSelect
           value={sort}
-          items={SORT_ITEMS}
-          onValueChange={(value) => {
-            if (value) onSortChange?.(value as TaskSortOption)
-          }}
-        >
-          <SelectTrigger
-            aria-label="Sort tasks"
-            className=""
-          >
-            <SelectValue placeholder="Sort by" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(SORT_ITEMS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onValueChange={(value) => onSortChange?.(value as TaskSortOption)}
+          options={Object.entries(SORT_ITEMS).map(([value, label]) => ({ value, label }))}
+          placeholder="Sort by"
+          aria-label="Sort tasks"
+          groupLabel="Sort by"
+        />
 
         <Button
           type="button"

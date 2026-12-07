@@ -24,13 +24,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { FilterSelect } from '@/components/filter-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from 'cn'
@@ -101,6 +95,7 @@ interface ControlledSelectProps {
   onBlur: () => void
   items: Record<string, string>
   placeholder: string
+  groupLabel: string
   triggerRef?: React.Ref<HTMLButtonElement>
 }
 
@@ -110,14 +105,22 @@ function ControlledSelect({
   onBlur,
   items,
   placeholder,
+  groupLabel,
   triggerRef,
 }: ControlledSelectProps) {
   const isOpenRef = useRef(false)
 
   return (
-    <Select
+    <FilterSelect
       value={value}
-      items={items}
+      options={Object.entries(items).map(([optionValue, label]) => ({ value: optionValue, label }))}
+      placeholder={placeholder}
+      aria-label={groupLabel}
+      groupLabel={groupLabel}
+      triggerRef={triggerRef}
+      onBlur={() => {
+        if (!isOpenRef.current) onBlur()
+      }}
       onOpenChange={(nextOpen) => {
         isOpenRef.current = nextOpen
         if (!nextOpen) {
@@ -125,32 +128,10 @@ function ControlledSelect({
         }
       }}
       onValueChange={(nextValue) => {
-        if (nextValue !== null) {
-          onChange(nextValue)
-        }
+        onChange(nextValue)
       }}
-    >
-      <FormControl>
-        <SelectTrigger
-          ref={triggerRef}
-          onBlur={() => {
-            if (!isOpenRef.current) {
-              onBlur()
-            }
-          }}
-          className="h-9 w-full data-[size=default]:h-9"
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-      </FormControl>
-      <SelectContent>
-        {Object.entries(items).map(([itemValue, label]) => (
-          <SelectItem key={itemValue} value={itemValue}>
-            {label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      className="w-full"
+    />
   )
 }
 
@@ -180,6 +161,7 @@ function AssigneeSelectField({
       onBlur={onBlur}
       items={userOptions}
       placeholder="Select assignee"
+      groupLabel="Assignee"
       triggerRef={triggerRef}
     />
   )
@@ -468,6 +450,7 @@ export function TaskFormDialog({
                         onBlur={field.onBlur}
                         items={STATUS_OPTIONS}
                         placeholder="Select status"
+                        groupLabel="Status"
                         triggerRef={field.ref}
                       />
                       <FormMessage className="text-[11px]" />
@@ -489,6 +472,7 @@ export function TaskFormDialog({
                         onBlur={field.onBlur}
                         items={PRIORITY_OPTIONS}
                         placeholder="Select priority"
+                        groupLabel="Priority"
                         triggerRef={field.ref}
                       />
                       <FormMessage className="text-[11px]" />
