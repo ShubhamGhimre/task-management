@@ -91,7 +91,7 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6">
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-6 sm:py-6">
         <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -122,6 +122,7 @@ export function DashboardPage() {
 
         {/* TODO: Remove temporary dev-only state toggle once real data fetching is implemented. */}
         <div
+          role="group"
           aria-label="Preview UI states"
           className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2"
         >

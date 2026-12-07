@@ -22,34 +22,41 @@ export function TaskPagination({
   totalItems = 24,
   onPageChange,
 }: TaskPaginationProps) {
-  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1
-  const endItem = Math.min(currentPage * pageSize, totalItems)
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1)
+  const safeTotalItems = Math.max(0, totalItems)
+  const safePageSize = Math.max(1, pageSize)
+  const safeTotalPages = Math.max(1, totalPages)
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages)
+  const startItem =
+    safeTotalItems === 0 ? 0 : (safeCurrentPage - 1) * safePageSize + 1
+  const endItem = Math.min(safeCurrentPage * safePageSize, safeTotalItems)
+  const pages = Array.from({ length: safeTotalPages }, (_, index) => index + 1)
 
   const handlePageClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     page: number,
   ) => {
     event.preventDefault()
-    if (page < 1 || page > totalPages) return
+    if (page < 1 || page > safeTotalPages) return
     onPageChange?.(page)
   }
 
   return (
     <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
       <p className="text-xs tabular-nums text-muted-foreground">
-        Showing {startItem}–{endItem} of {totalItems} tasks
+        Showing {startItem}–{endItem} of {safeTotalItems} tasks
       </p>
 
       <Pagination className="mx-0 w-auto">
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
-              href={`#page-${Math.max(1, currentPage - 1)}`}
-              onClick={(event) => handlePageClick(event, currentPage - 1)}
-              aria-disabled={currentPage <= 1}
+              href={`#page-${Math.max(1, safeCurrentPage - 1)}`}
+              onClick={(event) => handlePageClick(event, safeCurrentPage - 1)}
+              aria-disabled={safeCurrentPage <= 1}
               className={
-                currentPage <= 1 ? 'pointer-events-none opacity-50' : undefined
+                safeCurrentPage <= 1
+                  ? 'pointer-events-none opacity-50'
+                  : undefined
               }
             />
           </PaginationItem>
@@ -58,7 +65,7 @@ export function TaskPagination({
             <PaginationItem key={page}>
               <PaginationLink
                 href={`#page-${page}`}
-                isActive={page === currentPage}
+                isActive={page === safeCurrentPage}
                 onClick={(event) => handlePageClick(event, page)}
                 className="tabular-nums"
               >
@@ -69,11 +76,11 @@ export function TaskPagination({
 
           <PaginationItem>
             <PaginationNext
-              href={`#page-${Math.min(totalPages, currentPage + 1)}`}
-              onClick={(event) => handlePageClick(event, currentPage + 1)}
-              aria-disabled={currentPage >= totalPages}
+              href={`#page-${Math.min(safeTotalPages, safeCurrentPage + 1)}`}
+              onClick={(event) => handlePageClick(event, safeCurrentPage + 1)}
+              aria-disabled={safeCurrentPage >= safeTotalPages}
               className={
-                currentPage >= totalPages
+                safeCurrentPage >= safeTotalPages
                   ? 'pointer-events-none opacity-50'
                   : undefined
               }

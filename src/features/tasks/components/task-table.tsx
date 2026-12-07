@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from 'cn'
 import type { Task } from '../types'
-import { formatTaskDate, isTaskOverdue } from '../utils'
+import { getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
 import { TaskActionsMenu } from './task-actions-menu'
@@ -57,7 +57,7 @@ export function TaskTable({
         </TableHeader>
         <TableBody className="divide-y divide-border">
           {tasks.map((task, index) => {
-            const overdue = isTaskOverdue(task)
+            const dueDate = getTaskDueDate(task)
             const isDone = task.status === 'done'
 
             return (
@@ -82,14 +82,14 @@ export function TaskTable({
                       onClick={() => onViewTask(task)}
                       title={task.title}
                       className={cn(
-                        'block w-full truncate text-left text-sm font-medium leading-snug hover:underline focus-visible:underline focus-visible:outline-none',
+                        'block w-full truncate rounded-sm text-left text-sm font-medium leading-snug hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
                         isDone ? 'text-muted-foreground' : 'text-foreground',
                       )}
                     >
                       {task.title}
                     </button>
                     <p
-                      className="truncate text-xs text-muted-foreground"
+                      className="line-clamp-1 text-xs text-muted-foreground"
                       title={task.description}
                     >
                       {task.description}
@@ -106,13 +106,15 @@ export function TaskTable({
                   <span
                     className={cn(
                       'font-mono text-xs tabular-nums',
-                      overdue
+                      dueDate.overdue
                         ? 'font-medium text-destructive'
                         : 'text-muted-foreground',
                     )}
                   >
-                    {formatTaskDate(task.dueDate)}
-                    {overdue && <span className="sr-only"> (Overdue)</span>}
+                    {dueDate.label}
+                    {dueDate.overdue && (
+                      <span className="sr-only"> (Overdue)</span>
+                    )}
                   </span>
                 </TableCell>
                 <TableCell className="px-2 py-2.5 align-middle">

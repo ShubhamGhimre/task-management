@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from 'cn'
 import type { Task } from '../types'
-import { formatTaskDate, isTaskOverdue } from '../utils'
+import { getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
 import { TaskActionsMenu } from './task-actions-menu'
@@ -23,7 +23,7 @@ export function TaskCard({
   onDelete,
 }: TaskCardProps) {
   const prefersReducedMotion = useReducedMotion()
-  const overdue = isTaskOverdue(task)
+  const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
 
   return (
@@ -43,13 +43,13 @@ export function TaskCard({
             type="button"
             onClick={() => onView(task)}
             className={cn(
-              'line-clamp-2 text-left text-sm font-medium leading-snug hover:underline focus-visible:underline focus-visible:outline-none',
+              'line-clamp-1 rounded-sm text-left text-sm font-medium leading-snug hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
               isDone ? 'text-muted-foreground' : 'text-foreground',
             )}
           >
             {task.title}
           </button>
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="line-clamp-1 text-xs leading-relaxed text-muted-foreground">
             {task.description}
           </p>
         </div>
@@ -68,13 +68,13 @@ export function TaskCard({
         <span
           className={cn(
             'font-mono text-[11px] tabular-nums',
-            overdue
+            dueDate.overdue
               ? 'font-medium text-destructive'
               : 'text-muted-foreground',
           )}
         >
-          {formatTaskDate(task.dueDate)}
-          {overdue && <span className="sr-only"> (Overdue)</span>}
+          {dueDate.label}
+          {dueDate.overdue && <span className="sr-only"> (Overdue)</span>}
         </span>
         <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <UserAvatar name={task.assignedUser} className="size-5 text-[10px]" />

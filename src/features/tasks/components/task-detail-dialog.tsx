@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from 'cn'
 import type { Task } from '../types'
-import { formatTaskDate, isTaskOverdue } from '../utils'
+import { formatTaskDate, getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
 import { UserAvatar } from './user-avatar'
@@ -32,7 +32,7 @@ export function TaskDetailDialog({
 }: TaskDetailDialogProps) {
   if (!task) return null
 
-  const overdue = isTaskOverdue(task)
+  const dueDate = getTaskDueDate(task)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,7 +41,7 @@ export function TaskDetailDialog({
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={task.status} />
             <PriorityBadge priority={task.priority} />
-            {overdue && (
+            {dueDate.overdue && (
               <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
                 Overdue
               </span>
@@ -83,13 +83,13 @@ export function TaskDetailDialog({
               <dd
                 className={cn(
                   'flex items-center gap-1.5 font-mono text-xs tabular-nums',
-                  overdue
+                  dueDate.overdue
                     ? 'font-medium text-destructive'
                     : 'text-foreground',
                 )}
               >
                 <Calendar aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>{formatTaskDate(task.dueDate)}</span>
+                <span>{dueDate.label}</span>
               </dd>
             </div>
 

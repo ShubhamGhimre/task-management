@@ -72,7 +72,7 @@ export function TaskFilters({
       aria-label="Task filters"
       className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="relative w-full lg:max-w-xs">
+      <div className="relative w-full min-w-0 lg:max-w-xs">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -94,7 +94,7 @@ export function TaskFilters({
         </kbd>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center">
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center">
         <Select
           value={status}
           items={STATUS_ITEMS}

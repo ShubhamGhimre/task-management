@@ -32,7 +32,9 @@ export function DeleteConfirmDialog({
           <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
             This will permanently remove{' '}
             <span className="font-medium text-foreground">
-              {task?.title ? `"${task.title}"` : 'this task'}
+              <span className="break-words">
+                {task?.title ? `"${task.title}"` : 'this task'}
+              </span>
             </span>
             . This action cannot be undone.
           </DialogDescription>

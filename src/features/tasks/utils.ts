@@ -12,6 +12,13 @@ export function formatTaskDate(dateValue: string): string {
   }
 }
 
+export function getTaskDueDate(task: Pick<Task, 'dueDate' | 'status'>) {
+  return {
+    label: formatTaskDate(task.dueDate),
+    overdue: isTaskOverdue(task),
+  }
+}
+
 /**
  * Returns true when an incomplete task's due date is strictly before today.
  */
