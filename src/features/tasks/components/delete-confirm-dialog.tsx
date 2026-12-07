@@ -31,11 +31,6 @@ export function DeleteConfirmDialog({
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
             This will permanently remove{' '}
-            {task?.id && (
-              <span className="font-mono text-[11px] text-foreground">
-                {task.id}
-              </span>
-            )}{' '}
             <span className="font-medium text-foreground">
               {task?.title ? `"${task.title}"` : 'this task'}
             </span>

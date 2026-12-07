@@ -1,0 +1,146 @@
+import { Calendar, Clock, Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { cn } from 'cn'
+import type { Task } from '../types'
+import { formatTaskDate, isTaskOverdue } from '../utils'
+import { PriorityBadge } from './priority-badge'
+import { StatusBadge } from './status-badge'
+import { UserAvatar } from './user-avatar'
+
+interface TaskDetailDialogProps {
+  task: Task | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onEdit?: (task: Task) => void
+  onDelete?: (task: Task) => void
+}
+
+export function TaskDetailDialog({
+  task,
+  open,
+  onOpenChange,
+  onEdit,
+  onDelete,
+}: TaskDetailDialogProps) {
+  if (!task) return null
+
+  const overdue = isTaskOverdue(task)
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="gap-2 pr-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={task.status} />
+            <PriorityBadge priority={task.priority} />
+            {overdue && (
+              <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
+                Overdue
+              </span>
+            )}
+          </div>
+          <DialogTitle className="text-base leading-snug font-semibold text-foreground break-words">
+            {task.title}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Full details for {task.title}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-1">
+          <div className="space-y-1.5">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Description
+            </h3>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground">
+              {task.description || 'No description provided.'}
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-3.5 sm:grid-cols-3">
+            <div className="space-y-1">
+              <dt className="text-xs font-medium text-muted-foreground">
+                Assignee
+              </dt>
+              <dd className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <UserAvatar name={task.assignedUser} className="size-5 text-[10px]" />
+                <span className="truncate">{task.assignedUser}</span>
+              </dd>
+            </div>
+
+            <div className="space-y-1">
+              <dt className="text-xs font-medium text-muted-foreground">
+                Due date
+              </dt>
+              <dd
+                className={cn(
+                  'flex items-center gap-1.5 font-mono text-xs tabular-nums',
+                  overdue
+                    ? 'font-medium text-destructive'
+                    : 'text-foreground',
+                )}
+              >
+                <Calendar aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{formatTaskDate(task.dueDate)}</span>
+              </dd>
+            </div>
+
+            <div className="space-y-1">
+              <dt className="text-xs font-medium text-muted-foreground">
+                Created
+              </dt>
+              <dd className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-muted-foreground">
+                <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>{formatTaskDate(task.createdAt)}</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <DialogFooter className="sm:justify-between">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => {
+              onOpenChange(false)
+              onDelete?.(task)
+            }}
+          >
+            <Trash2 className="size-3.5" />
+            Delete
+          </Button>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                onOpenChange(false)
+                onEdit?.(task)
+              }}
+            >
+              <Pencil className="size-3.5" />
+              Edit task
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

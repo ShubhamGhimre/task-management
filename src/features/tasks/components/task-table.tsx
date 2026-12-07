@@ -17,12 +17,14 @@ import { UserAvatar } from './user-avatar'
 
 interface TaskTableProps {
   tasks: Task[]
+  onViewTask: (task: Task) => void
   onEditTask: (task: Task) => void
   onDeleteTask: (task: Task) => void
 }
 
 export function TaskTable({
   tasks,
+  onViewTask,
   onEditTask,
   onDeleteTask,
 }: TaskTableProps) {
@@ -33,10 +35,7 @@ export function TaskTable({
       <Table className="w-full table-fixed">
         <TableHeader>
           <TableRow className="h-9 bg-muted/40 hover:bg-muted/40">
-            <TableHead className="w-24 pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-              ID
-            </TableHead>
-            <TableHead className="w-auto text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <TableHead className="w-auto pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Task
             </TableHead>
             <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
@@ -48,7 +47,7 @@ export function TaskTable({
             <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Due Date
             </TableHead>
-            <TableHead className="w-40 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <TableHead className="w-44 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Assignee
             </TableHead>
             <TableHead className="w-11 pr-3 text-right">
@@ -76,22 +75,19 @@ export function TaskTable({
                 }}
                 className="transition-colors hover:bg-muted/40 has-aria-expanded:bg-muted/40"
               >
-                <TableCell className="py-2.5 pr-2 pl-3.5 align-middle">
-                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {task.id}
-                  </span>
-                </TableCell>
-                <TableCell className="py-2.5 pr-3 align-middle">
+                <TableCell className="py-2.5 pr-3 pl-3.5 align-middle">
                   <div className="min-w-0 space-y-0.5">
-                    <p
+                    <button
+                      type="button"
+                      onClick={() => onViewTask(task)}
+                      title={task.title}
                       className={cn(
-                        'truncate text-sm font-medium leading-snug',
+                        'block w-full truncate text-left text-sm font-medium leading-snug hover:underline focus-visible:underline focus-visible:outline-none',
                         isDone ? 'text-muted-foreground' : 'text-foreground',
                       )}
-                      title={task.title}
                     >
                       {task.title}
-                    </p>
+                    </button>
                     <p
                       className="truncate text-xs text-muted-foreground"
                       title={task.description}
@@ -136,6 +132,7 @@ export function TaskTable({
                 <TableCell className="py-2.5 pr-3 pl-1 text-right align-middle">
                   <TaskActionsMenu
                     task={task}
+                    onView={onViewTask}
                     onEdit={onEditTask}
                     onDelete={onDeleteTask}
                   />

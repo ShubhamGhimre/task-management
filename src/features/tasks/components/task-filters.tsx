@@ -1,4 +1,4 @@
-import { RotateCcw, Search } from 'lucide-react'
+import { LayoutGrid, LayoutList, RotateCcw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { cn } from 'cn'
 import type { TaskPriority, TaskStatus } from '../types'
 
 export type TaskSortOption =
@@ -15,6 +16,8 @@ export type TaskSortOption =
   | 'dueDate_desc'
   | 'createdAt_desc'
   | 'createdAt_asc'
+
+export type TaskViewMode = 'table' | 'grid'
 
 const STATUS_ITEMS: Record<TaskStatus | 'all', string> = {
   all: 'All statuses',
@@ -47,6 +50,8 @@ interface TaskFiltersProps {
   sort?: TaskSortOption
   onSortChange?: (value: TaskSortOption) => void
   onClearFilters?: () => void
+  viewMode?: TaskViewMode
+  onViewModeChange?: (mode: TaskViewMode) => void
 }
 
 export function TaskFilters({
@@ -59,13 +64,15 @@ export function TaskFilters({
   sort = 'dueDate_asc',
   onSortChange,
   onClearFilters,
+  viewMode = 'table',
+  onViewModeChange,
 }: TaskFiltersProps) {
   return (
     <section
       aria-label="Task filters"
-      className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between"
+      className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="relative w-full md:max-w-xs">
+      <div className="relative w-full lg:max-w-xs">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -73,7 +80,8 @@ export function TaskFilters({
         <Input
           type="search"
           aria-label="Filter tasks"
-          value={search}
+          value={onSearchChange ? search : undefined}
+          defaultValue={onSearchChange ? undefined : search}
           onChange={(event) => onSearchChange?.(event.target.value)}
           placeholder="Filter tasks..."
           className="h-9 bg-card pr-8 pl-8 text-sm"
@@ -162,6 +170,45 @@ export function TaskFilters({
           <RotateCcw className="size-3.5" />
           Reset
         </Button>
+
+        <div
+          role="group"
+          aria-label="Task layout view"
+          className="hidden h-9 items-center rounded-lg border border-border bg-card p-0.5 md:inline-flex"
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Table view"
+            aria-pressed={viewMode === 'table'}
+            onClick={() => onViewModeChange?.('table')}
+            className={cn(
+              'h-7 w-7 rounded-md',
+              viewMode === 'table'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <LayoutList className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Grid view"
+            aria-pressed={viewMode === 'grid'}
+            onClick={() => onViewModeChange?.('grid')}
+            className={cn(
+              'h-7 w-7 rounded-md',
+              viewMode === 'grid'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <LayoutGrid className="size-3.5" />
+          </Button>
+        </div>
       </div>
     </section>
   )

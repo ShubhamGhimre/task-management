@@ -20,10 +20,7 @@ export function TaskTableSkeleton({ count = SKELETON_ROWS }: { count?: number })
       <Table className="w-full table-fixed">
         <TableHeader>
           <TableRow className="h-9 bg-muted/40 hover:bg-muted/40">
-            <TableHead className="w-24 pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-              ID
-            </TableHead>
-            <TableHead className="w-auto text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <TableHead className="w-auto pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Task
             </TableHead>
             <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
@@ -35,7 +32,7 @@ export function TaskTableSkeleton({ count = SKELETON_ROWS }: { count?: number })
             <TableHead className="w-32 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Due Date
             </TableHead>
-            <TableHead className="w-40 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <TableHead className="w-44 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Assignee
             </TableHead>
             <TableHead className="w-11 pr-3 text-right">
@@ -46,10 +43,7 @@ export function TaskTableSkeleton({ count = SKELETON_ROWS }: { count?: number })
         <TableBody className="divide-y divide-border">
           {Array.from({ length: count }, (_, index) => (
             <TableRow key={index}>
-              <TableCell className="py-2.5 pr-2 pl-3.5">
-                <Skeleton className="h-3.5 w-14" />
-              </TableCell>
-              <TableCell className="py-2.5 pr-3">
+              <TableCell className="py-2.5 pr-3 pl-3.5">
                 <div className="space-y-1.5">
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="h-3 w-1/2" />

@@ -6,11 +6,17 @@ import { ModeToggle } from '@/components/mode-toggle'
 import { TaskCardSkeleton } from '@/components/task-card-skeleton'
 import { TaskTableSkeleton } from '@/components/task-table-skeleton'
 import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
 import { SAMPLE_TASKS } from '../sample-data'
-import type { Task } from '../types'
+import type { Task, TaskPriority, TaskStatus } from '../types'
 import { DeleteConfirmDialog } from './delete-confirm-dialog'
 import { TaskCard } from './task-card'
-import { TaskFilters } from './task-filters'
+import { TaskDetailDialog } from './task-detail-dialog'
+import {
+  TaskFilters,
+  type TaskSortOption,
+  type TaskViewMode,
+} from './task-filters'
 import { TaskFormDialog } from './task-form-dialog'
 import { TaskPagination } from './task-pagination'
 import { TaskTable } from './task-table'
@@ -36,12 +42,35 @@ export function DashboardPage() {
   const [previewState, setPreviewState] =
     useState<DashboardPreviewState>('loaded')
 
+  const [viewMode, setViewMode] = useState<TaskViewMode>('table')
+
+  // Local UI control state only (real filtering/sorting will be wired later).
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<TaskStatus | 'all'>('all')
+  const [priority, setPriority] = useState<TaskPriority | 'all'>('all')
+  const [sort, setSort] = useState<TaskSortOption>('dueDate_asc')
+
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [viewingTask, setViewingTask] = useState<Task | null>(null)
+
   const [formOpen, setFormOpen] = useState(false)
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
 
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+
+  const handleResetFilters = () => {
+    setSearch('')
+    setStatus('all')
+    setPriority('all')
+    setSort('dueDate_asc')
+  }
+
+  const handleOpenView = (task: Task) => {
+    setViewingTask(task)
+    setDetailOpen(true)
+  }
 
   const handleOpenCreate = () => {
     setFormMode('create')
@@ -114,12 +143,24 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <TaskFilters />
+        <TaskFilters
+          search={search}
+          onSearchChange={setSearch}
+          status={status}
+          onStatusChange={setStatus}
+          priority={priority}
+          onPriorityChange={setPriority}
+          sort={sort}
+          onSortChange={setSort}
+          onClearFilters={handleResetFilters}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+        />
 
         {previewState === 'loading' && (
           <>
-            <TaskTableSkeleton />
-            <TaskCardSkeleton />
+            {viewMode === 'table' && <TaskTableSkeleton />}
+            <TaskCardSkeleton gridMode={viewMode === 'grid'} />
           </>
         )}
 
@@ -127,24 +168,40 @@ export function DashboardPage() {
           <EmptyState variant="empty" onCreateTask={handleOpenCreate} />
         )}
 
-        {previewState === 'no-results' && <EmptyState variant="no-results" />}
+        {previewState === 'no-results' && (
+          <EmptyState
+            variant="no-results"
+            onClearFilters={handleResetFilters}
+          />
+        )}
 
         {previewState === 'error' && <ErrorState />}
 
         {previewState === 'loaded' && (
           <div className="space-y-3">
-            <TaskTable
-              tasks={SAMPLE_TASKS}
-              onEditTask={handleOpenEdit}
-              onDeleteTask={handleOpenDelete}
-            />
+            {viewMode === 'table' && (
+              <TaskTable
+                tasks={SAMPLE_TASKS}
+                onViewTask={handleOpenView}
+                onEditTask={handleOpenEdit}
+                onDeleteTask={handleOpenDelete}
+              />
+            )}
 
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card md:hidden">
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-3',
+                viewMode === 'grid'
+                  ? 'md:grid-cols-2 lg:grid-cols-3'
+                  : 'md:hidden',
+              )}
+            >
               {SAMPLE_TASKS.map((task, index) => (
                 <TaskCard
                   key={task.id}
                   task={task}
                   index={index}
+                  onView={handleOpenView}
                   onEdit={handleOpenEdit}
                   onDelete={handleOpenDelete}
                 />
@@ -153,13 +210,21 @@ export function DashboardPage() {
 
             <TaskPagination
               currentPage={1}
-              totalPages={3}
-              pageSize={SAMPLE_TASKS.length}
-              totalItems={24}
+              totalPages={4}
+              pageSize={10}
+              totalItems={SAMPLE_TASKS.length}
             />
           </div>
         )}
       </main>
+
+      <TaskDetailDialog
+        task={viewingTask}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        onEdit={handleOpenEdit}
+        onDelete={handleOpenDelete}
+      />
 
       <TaskFormDialog
         mode={formMode}

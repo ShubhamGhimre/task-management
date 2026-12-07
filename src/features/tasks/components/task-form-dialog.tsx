@@ -85,13 +85,8 @@ export function TaskFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader className="gap-1">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <span>{isEdit ? 'Edit task' : 'New task'}</span>
-            {isEdit && task?.id && (
-              <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-normal tabular-nums text-muted-foreground">
-                {task.id}
-              </span>
-            )}
+          <DialogTitle className="text-base font-semibold">
+            {isEdit ? 'Edit task' : 'New task'}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {isEdit

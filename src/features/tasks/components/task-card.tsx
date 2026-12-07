@@ -10,6 +10,7 @@ import { UserAvatar } from './user-avatar'
 interface TaskCardProps {
   task: Task
   index?: number
+  onView: (task: Task) => void
   onEdit: (task: Task) => void
   onDelete: (task: Task) => void
 }
@@ -17,6 +18,7 @@ interface TaskCardProps {
 export function TaskCard({
   task,
   index = 0,
+  onView,
   onEdit,
   onDelete,
 }: TaskCardProps) {
@@ -33,32 +35,34 @@ export function TaskCard({
         delay: prefersReducedMotion ? 0 : Math.min(index * 0.015, 0.12),
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="px-3.5 py-3 transition-colors hover:bg-muted/30"
+      className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:bg-muted/30"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-              {task.id}
-            </span>
-          </div>
-          <h3
+          <button
+            type="button"
+            onClick={() => onView(task)}
             className={cn(
-              'line-clamp-2 text-sm font-medium leading-snug',
+              'line-clamp-2 text-left text-sm font-medium leading-snug hover:underline focus-visible:underline focus-visible:outline-none',
               isDone ? 'text-muted-foreground' : 'text-foreground',
             )}
           >
             {task.title}
-          </h3>
-          <p className="truncate text-xs text-muted-foreground">
+          </button>
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
             {task.description}
           </p>
         </div>
 
-        <TaskActionsMenu task={task} onEdit={onEdit} onDelete={onDelete} />
+        <TaskActionsMenu
+          task={task}
+          onView={onView}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-border/60 pt-2.5 text-xs">
         <StatusBadge status={task.status} />
         <PriorityBadge priority={task.priority} />
         <span
