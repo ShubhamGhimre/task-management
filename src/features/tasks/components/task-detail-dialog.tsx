@@ -108,8 +108,7 @@ export function TaskDetailDialog({
         <DialogFooter className="sm:justify-between">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="destructive"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => {
               onOpenChange(false)

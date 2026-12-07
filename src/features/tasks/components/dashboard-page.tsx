@@ -132,7 +132,7 @@ const DashboardHeader = memo(function DashboardHeader({
           onClick={handleThrottledRefresh}
           disabled={isFetching}
           aria-label="Refresh tasks"
-          className="h-9 shrink-0 bg-card px-2.5"
+          className="flex-1 sm:flex-initial"
         >
           <RefreshCw
             className={cn(

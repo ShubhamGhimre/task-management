@@ -123,7 +123,6 @@ export const TaskFilters = memo(function TaskFilters({
         >
           <SelectTrigger
             aria-label="Filter by status"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-32"
           >
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
@@ -145,7 +144,7 @@ export const TaskFilters = memo(function TaskFilters({
         >
           <SelectTrigger
             aria-label="Filter by priority"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-32"
+            className=""
           >
             <SelectValue placeholder="All priorities" />
           </SelectTrigger>
@@ -167,7 +166,7 @@ export const TaskFilters = memo(function TaskFilters({
         >
           <SelectTrigger
             aria-label="Sort tasks"
-            className="h-9 w-full bg-card data-[size=default]:h-9 md:w-42"
+            className=""
           >
             <SelectValue placeholder="Sort by" />
           </SelectTrigger>
