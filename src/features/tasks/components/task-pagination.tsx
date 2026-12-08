@@ -93,7 +93,7 @@ export function TaskPagination({
                 onPageSizeChange(Number(value) as TaskPageSize)
               }
             }}
-            className="w-full sm:w-[160px]"
+            className="w-full sm:w-40"
           />
         )}
       </div>

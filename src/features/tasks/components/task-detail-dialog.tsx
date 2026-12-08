@@ -50,7 +50,7 @@ export function TaskDetailDialog({
                 </span>
               )}
             </div>
-            <DialogTitle className="text-base leading-snug font-semibold text-foreground break-words">
+            <DialogTitle className="text-base leading-snug font-semibold text-foreground wrap-break-word">
               {task.title}
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -65,7 +65,7 @@ export function TaskDetailDialog({
             <h3 className="text-xs font-medium text-muted-foreground">
               Description
             </h3>
-            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground">
+            <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word text-foreground">
               {task.description || 'No description provided.'}
             </p>
           </div>
