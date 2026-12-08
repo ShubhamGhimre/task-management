@@ -95,6 +95,16 @@ src/
 public/                      service worker, favicon, Netlify redirects
 ```
 
+## Implementation approach
+
+1. **Project setup:** created the basic file structure and the MSW browser worker (`mocks/browser.ts`).
+2. **UI foundation:** set up shadcn components, then built a static version of the dashboard with light and dark themes.
+3. **Data integration:** replaced the static data with calls to the MSW mock APIs.
+4. **Filtering:** implemented the filters on top of the live data.
+5. **UI consistency:** aligned styling across the filters and other components, and fixed the shadcn select styling and positioning.
+6. **Performance:** optimized loading and rendering.
+7. **Polish:** added small UI refinements and subtle animations.
+
 ## Technical decisions
 
 - **Vite + TanStack Router over Next.js.** This is a client-only dashboard over a mock API: there is no server data to render, no SEO requirement, and no session/auth boundary. TanStack Router gives typed paths, validated search params, and loader preloading without an SSR runtime.
