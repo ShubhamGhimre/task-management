@@ -17,11 +17,11 @@ export function RootLayout() {
       <LazyMotion features={domAnimation}>
         <Outlet />
         <Toaster position="bottom-right" richColors closeButton />
-        {DevTools ? (
+        {/* {DevTools ? (
           <Suspense fallback={null}>
             <DevTools />
           </Suspense>
-        ) : null}
+        ) : null} */}
       </LazyMotion>
     </MotionConfig>
   )
