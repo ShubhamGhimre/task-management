@@ -37,10 +37,6 @@ export default defineConfig({
               test: /node_modules[\\/]framer-motion[\\/]/,
             },
             {
-              name: 'form-vendor',
-              test: /node_modules[\\/](react-hook-form|@hookform)[\\/]/,
-            },
-            {
               name: 'validation-vendor',
               test: /node_modules[\\/]zod[\\/]/,
             },

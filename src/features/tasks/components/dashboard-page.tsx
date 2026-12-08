@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { m, useReducedMotion, useTransform } from 'framer-motion'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
@@ -43,9 +44,7 @@ import { useTaskStats, useTasks } from '../hooks/use-tasks'
 import { useUsers } from '../hooks/use-users'
 import { queryKeys } from '../api/queryKeys'
 import type { TaskFilters, TaskStatus, TaskWithAssignee } from '../types'
-import { DeleteConfirmDialog } from './delete-confirm-dialog'
 import { TaskCard } from './task-card'
-import { TaskDetailDialog } from './task-detail-dialog'
 import {
   TaskFilters as TaskFilterControls,
   type TaskSortOption,
@@ -64,6 +63,38 @@ const LazyTaskFormDialog = lazy(() =>
   })),
 )
 
+const LazyTaskDetailDialog = lazy(() =>
+  import('./task-detail-dialog').then((module) => ({
+    default: module.TaskDetailDialog,
+  })),
+)
+
+const LazyDeleteConfirmDialog = lazy(() =>
+  import('./delete-confirm-dialog').then((module) => ({
+    default: module.DeleteConfirmDialog,
+  })),
+)
+
+const DESKTOP_VIEW_QUERY = '(min-width: 48rem)'
+
+function subscribeToDesktopView(onChange: () => void) {
+  const mediaQuery = window.matchMedia(DESKTOP_VIEW_QUERY)
+  mediaQuery.addEventListener('change', onChange)
+  return () => mediaQuery.removeEventListener('change', onChange)
+}
+
+function getDesktopViewSnapshot() {
+  return window.matchMedia(DESKTOP_VIEW_QUERY).matches
+}
+
+function useDesktopView() {
+  return useSyncExternalStore(
+    subscribeToDesktopView,
+    getDesktopViewSnapshot,
+    () => true,
+  )
+}
+
 const SORT_FILTERS: Record<
   TaskSortOption,
   Pick<TaskFilters, 'sortBy' | 'order'>
@@ -81,10 +112,16 @@ function TaskLoadingView({
   viewMode: TaskViewMode
   pageSize: number
 }) {
+  const isDesktop = useDesktopView()
+
   return (
     <>
-      {viewMode === 'table' && <TaskTableSkeleton count={pageSize} />}
-      <TaskCardSkeleton count={pageSize} gridMode={viewMode === 'grid'} />
+      {viewMode === 'table' && isDesktop && (
+        <TaskTableSkeleton count={pageSize} />
+      )}
+      {(viewMode === 'grid' || !isDesktop) && (
+        <TaskCardSkeleton count={pageSize} gridMode={viewMode === 'grid'} />
+      )}
     </>
   )
 }
@@ -111,7 +148,8 @@ const DashboardHeader = memo(function DashboardHeader({
   onPreloadForm: () => void
 }) {
   const [isScrolled, setIsScrolled] = useState(false)
-  const prefersReducedMotion = useReducedMotion()
+  const isDesktop = useDesktopView()
+  const prefersReducedMotion = Boolean(useReducedMotion()) || !isDesktop
   const queryClient = useQueryClient()
   const listsFetching = useIsFetching({ queryKey: queryKeys.tasks.lists() })
   const statsFetching = useIsFetching({ queryKey: queryKeys.tasks.stats() })
@@ -284,7 +322,8 @@ const StatCard = memo(function StatCard({
   pending,
   failed,
 }: StatCardProps) {
-  const prefersReducedMotion = useReducedMotion()
+  const isDesktop = useDesktopView()
+  const prefersReducedMotion = Boolean(useReducedMotion()) || !isDesktop
   const animatedValue = useAnimatedNumber(value ?? 0, !prefersReducedMotion)
   const displayValue = useTransform(animatedValue, (latest) => Math.round(latest))
   const styles = STAT_TONES[tone]
@@ -447,7 +486,8 @@ const TaskResults = memo(function TaskResults({
   const query = useTasks({ ...filters, simulateError })
   const usersQuery = useUsers()
   const { mutate: updateTask } = useUpdateTask()
-  const prefersReducedMotion = Boolean(useReducedMotion())
+  const isDesktop = useDesktopView()
+  const prefersReducedMotion = Boolean(useReducedMotion()) || !isDesktop
 
   const handleQuickStatusChange = useCallback(
     (task: TaskWithAssignee, status: TaskStatus) => {
@@ -548,7 +588,7 @@ const TaskResults = memo(function TaskResults({
             query.isFetching ? 'opacity-60' : 'opacity-100'
           }`}
         >
-          {viewMode === 'table' && (
+          {viewMode === 'table' && isDesktop && (
             <TaskTable
               tasks={tasks}
               onViewTask={onViewTask}
@@ -558,25 +598,27 @@ const TaskResults = memo(function TaskResults({
             />
           )}
 
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
-                : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
-            }
-          >
-            {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                prefersReducedMotion={prefersReducedMotion}
-                onView={onViewTask}
-                onEdit={onEditTask}
-                onDelete={onDeleteTask}
-                onStatusChange={handleQuickStatusChange}
-              />
-            ))}
-          </div>
+          {(viewMode === 'grid' || !isDesktop) && (
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
+                  : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
+              }
+            >
+              {tasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  prefersReducedMotion={prefersReducedMotion}
+                  onView={onViewTask}
+                  onEdit={onEditTask}
+                  onDelete={onDeleteTask}
+                  onStatusChange={handleQuickStatusChange}
+                />
+              ))}
+            </div>
+          )}
 
           <TaskPagination
             currentPage={query.data.page}
@@ -688,13 +730,17 @@ export function DashboardPage() {
         </QueryErrorBoundary>
       </main>
 
-      <TaskDetailDialog
-        task={dialogs.viewingTask}
-        open={dialogs.detailOpen}
-        onOpenChange={setDetailOpen}
-        onEdit={openEdit}
-        onDelete={openDelete}
-      />
+      {dialogs.viewingTask && (
+        <Suspense fallback={null}>
+          <LazyTaskDetailDialog
+            task={dialogs.viewingTask}
+            open={dialogs.detailOpen}
+            onOpenChange={setDetailOpen}
+            onEdit={openEdit}
+            onDelete={openDelete}
+          />
+        </Suspense>
+      )}
 
       {dialogs.hasLoadedForm && (
         <Suspense
@@ -720,11 +766,15 @@ export function DashboardPage() {
         </Suspense>
       )}
 
-      <DeleteConfirmDialog
-        task={dialogs.deletingTask}
-        open={dialogs.deleteOpen}
-        onOpenChange={setDeleteOpen}
-      />
+      {dialogs.deletingTask && (
+        <Suspense fallback={null}>
+          <LazyDeleteConfirmDialog
+            task={dialogs.deletingTask}
+            open={dialogs.deleteOpen}
+            onOpenChange={setDeleteOpen}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
