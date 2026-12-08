@@ -47,27 +47,37 @@ export async function getTaskStats(signal?: AbortSignal): Promise<TaskStats> {
   })
 }
 
-export async function createTask(values: TaskFormValues): Promise<Task> {
+export async function createTask(
+  values: TaskFormValues,
+  signal?: AbortSignal,
+): Promise<Task> {
   return request('/api/tasks', {
     method: 'POST',
     body: values,
     schema: taskSchema,
+    signal,
   })
 }
 
 export async function updateTask(
   id: string,
   values: TaskFormValues,
+  signal?: AbortSignal,
 ): Promise<Task> {
   return request(`/api/tasks/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: values,
     schema: taskSchema,
+    signal,
   })
 }
 
-export async function deleteTask(id: string): Promise<void> {
+export async function deleteTask(
+  id: string,
+  signal?: AbortSignal,
+): Promise<void> {
   return request(`/api/tasks/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    signal,
   })
 }

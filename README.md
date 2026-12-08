@@ -4,6 +4,8 @@ A responsive task dashboard with shareable filters, table/grid views, and optimi
 
 **Live demo:** https://task-management-sable-six-46.vercel.app/
 
+**Repository:** https://github.com/ShubhamGhimre/task-management
+
 **Light theme:** ![Dashboard in light theme](public/light_mode_demo.png)
 **Dark theme:** ![Dashboard in dark theme](public/dark_mode_demo.png)
 
@@ -17,7 +19,7 @@ A responsive task dashboard with shareable filters, table/grid views, and optimi
 | Form handling and validation | React Hook Form + `zodResolver`, `onTouched` validation, server field errors mapped to fields, dirty-close guard, duplicate/submit guards |
 | Performance and optimization | `memo`/`useCallback`/`useMemo`, `React.lazy` dialog chunk, scoped `useIsFetching` indicators, animation keying, reduced-motion support |
 | Debouncing, throttling, and hooks | 300ms search debounce (`useDebounce`), 2s refresh throttle and 100ms scroll throttle (`useThrottledCallback`), URL-synced filter hook, reducer-based dialog hook |
-| UI/UX and responsiveness | 320/768/1280 layouts, table on desktop and cards on mobile, skeleton/empty/error/stale states, light/dark themes, ARIA labels, focus-visible rings, toasts |
+| UI/UX and responsiveness | 320px+ fluid layouts with `sm`/`md`/`lg` breakpoints, table on desktop and cards on mobile, skeleton/empty/error/stale states, light/dark themes, ARIA labels, focus-visible rings, toasts |
 | Error handling and edge cases | `ApiError`, query error boundary with reset, route `errorComponent`, 404/422/500 paths, last-row-on-page step-back, page clamping, failure banner if MSW cannot register |
 | Git practices and documentation | Conventional commit history, this README, hosting configs for Vercel and Netlify |
 
@@ -34,11 +36,11 @@ A responsive task dashboard with shareable filters, table/grid views, and optimi
 - **Tailwind CSS v4 + Base UI** — token-driven styling and accessible primitives for dialogs, selects, and menus.
 - **Framer Motion** — subtle list/dialog motion with a reduced-motion preference.
 - **Sonner / lucide-react / date-fns** — toasts, icons, and date formatting/parsing.
-- **ESLint + TypeScript compiler** — lint and typecheck gates for local and CI use.
+- **ESLint + TypeScript compiler** — lint and typecheck checks during development.
 
 ## Getting started
 
-Prerequisites: Node.js 20+ and npm. A browser that allows service workers on `localhost` or HTTPS is required for the mock API.
+Prerequisites: Node.js 22.12+ (Vite 8 also accepts 20.19+) and npm. A browser that allows service workers on `localhost` or HTTPS is required for the mock API.
 
 ```bash
 npm install
@@ -68,7 +70,11 @@ Demo triggers (all builds):
 - A title containing the word **fail** returns **500** to preview mutation error handling.
 - Appending `?simulateError=1` to the dashboard URL forces the list request to return **500** and shows the retryable error state. The flag stays in the URL so the failure is reproducible on refresh; remove it to recover.
 
-Data is seeded on first load and then persisted per browser in `localStorage` under `task-dashboard-mock-db-v1`. To reset: remove the key in browser DevTools (Application → Local Storage) or run `localStorage.removeItem('task-dashboard-mock-db-v1')` in the console, then reload. Each browser has its own independent copy; there is no shared server.
+Data is seeded on first load and then persisted per browser in `localStorage` under `task-dashboard-mock-db-v2`. To reset: remove the key in browser DevTools (Application → Local Storage) or run `localStorage.removeItem('task-dashboard-mock-db-v2')` in the console, then reload. Each browser has its own independent copy; there is no shared server.
+
+If the app shows a "mock API unavailable" banner, the service worker could not register. Reload over `localhost` or HTTPS, check that `public/mockServiceWorker.js` is served, disable any extension that blocks service workers, and try a private window.
+
+Deployment is handled by Vercel using the repository's `vercel.json`; Netlify users get the SPA fallback from `public/_redirects`. No environment variables are required.
 
 ## Project structure
 
@@ -82,8 +88,9 @@ src/
     hooks/                   query/mutation hooks, filters, dialogs, debounce
     components/              dashboard, filters, table/cards, dialogs, badges
     schemas.ts               form/search/API schemas and inferred types
+    utils.ts                 date formatting and overdue helpers
   mocks/                     MSW handlers and localStorage-backed database
-  lib/queryClient.ts         cache defaults and retry policy
+  lib/                       query client and mock API runtime
   hooks/use-throttled-callback.ts  shared throttle primitive
 public/                      service worker, favicon, Netlify redirects
 ```
@@ -92,8 +99,8 @@ public/                      service worker, favicon, Netlify redirects
 
 - **Vite + TanStack Router over Next.js.** This is a client-only dashboard over a mock API: there is no server data to render, no SEO requirement, and no session/auth boundary. TanStack Router gives typed paths, validated search params, and loader preloading without an SSR runtime.
 - **URL search params as the source of truth for filters.** `useTaskFilters` writes `search/status/priority/sortBy/order/page/pageSize` to the URL and `taskFiltersSchema` validates them with `.catch()` fallbacks. That makes views shareable, survives hard refresh, and makes browser back/forward behave correctly; API keys are derived from the same validated object.
-- **React Query strategy.** `queryKeys.ts` is the only key factory, and `queryOptions()` functions carry keys, fetchers, and per-query settings. Pagination uses `keepPreviousData` so changing pages does not flash a skeleton. The route loader calls `ensureQueryData` so the first render has data, and `throwOnError` feeds the error boundary. Retries are disabled for 4xx (`ApiError.status`) and capped at one retry otherwise. Update/delete use `cancelQueries` + snapshot/rollback + cache/stat patching across all pages, followed by invalidation; create invalidates and resets to page 1 instead, because a newly created task has a server-generated id and ordering position that cannot be patched safely into every cached page.
-- **`useQuery` + `keepPreviousData` for the list, Suspense for users and the dialog.** The list is the primary interactive surface: stale-while-revalidate keeps it usable while filters change, and a throwing query would blank the page on every 500. The assignee list is small, stable, and read once, so `useSuspenseUsers` with a 5-minute stale time is simpler; the heavy form dialog is `React.lazy` with a Suspense fallback so its ~55 KB chunk never loads until a user opens it.
+- **React Query strategy.** `queryKeys.ts` is the only key factory, and `queryOptions()` functions carry keys, fetchers, and per-query settings. Pagination uses `keepPreviousData` so changing pages does not flash a skeleton. The route loader awaits `ensureQueryData` only when the list is not cached, so the first render has data and boot failures reach `errorComponent`; later filter navigations warm the cache without blocking, and list failures surface as a retryable error state. Retries are disabled for 4xx (`ApiError.status`) and capped at one retry otherwise. Update/delete use `cancelQueries` + snapshot/rollback + cache/stat patching across all pages, followed by invalidation; create invalidates and resets to page 1 instead, because a newly created task has a server-generated id and ordering position that cannot be patched safely into every cached page.
+- **`useQuery` + `keepPreviousData` for the list, Suspense for the dialog.** The list is the primary interactive surface: stale-while-revalidate keeps it usable while filters change, and a failed query renders a retryable error state instead of blanking the page. Users are warmed by the route loader with a 5-minute stale time, and the list falls back to an `Unknown user` label if that request fails, so a secondary request never hides tasks. The heavy form dialog is `React.lazy` with a Suspense fallback and is preloaded only on intent (hover/focus/pointerdown), so it stays out of the initial bundle.
 - **Forms.** `taskFormSchema` (Zod) is the single source of truth for client validation, inferred input/output types, and mock-API validation. `zodResolver` supplies field errors; server-side `ApiError.fieldErrors` are mapped back with `setError` and focus moves to the first invalid field, so the same message appears regardless of which layer rejected the value.
 - **Debounce vs throttle.** `useDebounce(localSearch, 300)` keeps typing responsive while limiting URL/query-key churn and cancelled fetches. `useThrottledCallback` is used on the 2s refresh button (leading edge: immediate feedback, no double refresh) and on 100ms scroll (trailing edge: continuous shadow updates without lag until scrolling stops).
 - **Error handling layers.** `ApiError` carries status and field errors from `http.ts`; route `errorComponent` handles boot failures; `QueryErrorBoundary` combines `QueryErrorResetBoundary` so retry clears the query error state; the form shows a destructive alert for non-field errors plus toasts from mutations; a dismissible banner covers the case where the MSW service worker cannot register at all.
@@ -103,8 +110,7 @@ public/                      service worker, favicon, Netlify redirects
 ## Trade-offs and next steps
 
 - No real backend: localStorage data is per-browser, non-collaborative, and lost when storage is cleared. A real API would replace `src/features/tasks/api/*` and remove MSW from the bundle.
-- No automated tests or CI yet; verification is manual plus lint/typecheck/build. Next: Vitest + Testing Library for hooks/forms/handlers and Playwright for the create/edit/delete flows.
-- TypeScript does not enable `strict`/`noUncheckedIndexedAccess`, and a few string-to-union casts remain at UI boundaries. Next: tighten incrementally with type-aware ESLint.
-- Offset pagination only: no `useInfiniteQuery`, explicit `gcTime`, or virtualization (page size is 10). Next: infinite lists with `useInfiniteQuery` and windowing for large datasets.
+- TypeScript enables `strict`, `strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, and `noUncheckedIndexedAccess`; UI boundary values are parsed through Zod or narrow helper functions instead of unchecked casts.
+- Offset pagination only: no `useInfiniteQuery` or virtualization (page size is 10). Cache garbage collection is explicitly set to 5 minutes in `lib/queryClient.ts`. Next: infinite lists with `useInfiniteQuery` and windowing for large datasets.
 - Create is invalidate-only rather than optimistic to avoid fabricating server ids; a real API with client-generated ids could make it optimistic.
 - Motion uses Framer Motion `layout` on rows/cards; at much larger scales, CSS-only transitions would be cheaper.

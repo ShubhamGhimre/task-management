@@ -64,7 +64,10 @@ export function useTaskFilters() {
 
   const clearFilters = useCallback(() => {
     startTransition(() => {
-      void navigate({ search: DEFAULT_FILTERS, replace: true })
+      void navigate({
+        search: (previous) => ({ ...previous, ...DEFAULT_FILTERS }),
+        replace: true,
+      })
     })
   }, [navigate])
 
@@ -74,6 +77,7 @@ export function useTaskFilters() {
     filters.priority !== DEFAULT_FILTERS.priority ||
     filters.sortBy !== DEFAULT_FILTERS.sortBy ||
     filters.order !== DEFAULT_FILTERS.order ||
+    filters.page !== DEFAULT_FILTERS.page ||
     filters.pageSize !== DEFAULT_FILTERS.pageSize
 
   return {

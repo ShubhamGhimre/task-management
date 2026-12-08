@@ -27,6 +27,9 @@ interface FilterSelectProps {
   onOpenChange?: (open: boolean) => void
   onBlur?: () => void
   triggerRef?: Ref<HTMLButtonElement>
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 export function FilterSelect({
@@ -40,6 +43,9 @@ export function FilterSelect({
   onOpenChange,
   onBlur,
   triggerRef,
+  id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: FilterSelectProps) {
   const items = Object.fromEntries(options.map(({ value, label }) => [value, label]))
 
@@ -54,7 +60,10 @@ export function FilterSelect({
     >
       <SelectTrigger
         ref={triggerRef}
+        id={id}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         onBlur={onBlur}
         className={cn('h-9 w-full text-sm md:w-40', className)}
       >

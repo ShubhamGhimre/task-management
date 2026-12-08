@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 
 export type Theme = 'light' | 'dark'
 
@@ -20,12 +28,17 @@ function getStoredTheme(): Theme {
   } catch {
     // Ignore storage access errors (e.g., private browsing or restricted contexts).
   }
-  return 'light'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
 }
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement
   root.classList.toggle('dark', theme === 'dark')
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', theme === 'dark' ? '#09090b' : '#f5f5f4')
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -35,20 +48,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyThemeClass(theme)
   }, [theme])
 
-  const setTheme = (nextTheme: Theme) => {
+  const setTheme = useCallback((nextTheme: Theme) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, nextTheme)
     } catch {
       // Ignore storage access errors.
     }
     setThemeState(nextTheme)
-  }
+  }, [])
 
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme])
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

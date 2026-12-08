@@ -4,6 +4,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Route } from '@/routes'
 import { ApiError } from '../api/http'
@@ -18,6 +19,19 @@ import type {
 import { isTaskOverdue } from '../utils'
 
 type QuerySnapshot = Array<[QueryKey, unknown]>
+
+function useMutationAbortController() {
+  const controllerRef = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    controllerRef.current = controller
+    return () => {
+      controller.abort()
+      if (controllerRef.current === controller) controllerRef.current = null
+    }
+  }, [])
+  return controllerRef
+}
 
 interface OptimisticContext {
   snapshot: QuerySnapshot
@@ -54,11 +68,16 @@ function patchTaskLists(
 function findCachedTask(
   queryClient: QueryClient,
   taskId: string,
+  preferredPage?: number,
 ): Task | undefined {
   const listQueries = queryClient.getQueriesData<PaginatedTasks>({
     queryKey: queryKeys.tasks.lists(),
   })
-  for (const [, page] of listQueries) {
+  const pages = listQueries.map(([, page]) => page)
+  if (preferredPage !== undefined) {
+    pages.sort((a, b) => Number(b?.page === preferredPage) - Number(a?.page === preferredPage))
+  }
+  for (const page of pages) {
     const match = page?.data.find((task) => task.id === taskId)
     if (match) return match
   }
@@ -108,6 +127,10 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
 function handleNotFoundError(error: unknown): boolean {
   if (error instanceof ApiError && error.status === 404) {
     toast.error('This task no longer exists')
@@ -120,9 +143,10 @@ export function useCreateTask() {
   const queryClient = useQueryClient()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const controllerRef = useMutationAbortController()
 
   return useMutation<Task, ApiError, TaskFormValues>({
-    mutationFn: (values) => createTask(values),
+    mutationFn: (values) => createTask(values, controllerRef.current?.signal),
     onSuccess: () => {
       if (search.page > 1) {
         void navigate({
@@ -152,12 +176,15 @@ export interface UseUpdateTaskOptions {
 export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
   const { toastOnError = true } = options
   const queryClient = useQueryClient()
+  const search = Route.useSearch()
+  const controllerRef = useMutationAbortController()
 
   return useMutation<Task, ApiError, UpdateTaskVariables, OptimisticContext>({
-    mutationFn: ({ id, values }) => updateTask(id, values),
+    mutationFn: ({ id, values }) =>
+      updateTask(id, values, controllerRef.current?.signal),
     onMutate: async ({ id, values }) => {
       const snapshot = await snapshotTaskCaches(queryClient)
-      const previousTask = findCachedTask(queryClient, id)
+      const previousTask = findCachedTask(queryClient, id, search.page)
       const optimisticUpdatedAt = new Date().toISOString()
 
       patchTaskLists(queryClient, (page) => ({
@@ -178,6 +205,7 @@ export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
     },
     onError: (error, _variables, context) => {
       rollbackTaskCaches(queryClient, context?.snapshot)
+      if (isAbortError(error)) return
 
       if (handleNotFoundError(error)) {
         return
@@ -198,12 +226,13 @@ export function useDeleteTask() {
   const queryClient = useQueryClient()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const controllerRef = useMutationAbortController()
 
   return useMutation<void, ApiError, string, OptimisticContext>({
-    mutationFn: (id) => deleteTask(id),
+    mutationFn: (id) => deleteTask(id, controllerRef.current?.signal),
     onMutate: async (id) => {
       const snapshot = await snapshotTaskCaches(queryClient)
-      const previousTask = findCachedTask(queryClient, id)
+      const previousTask = findCachedTask(queryClient, id, search.page)
 
       const listQueries = queryClient.getQueriesData<PaginatedTasks>({
         queryKey: queryKeys.tasks.lists(),
@@ -212,8 +241,7 @@ export function useDeleteTask() {
         search.page > 1 &&
         listQueries.some(
           ([, page]) =>
-            page?.page === search.page &&
-            Array.isArray(page.data) &&
+            Array.isArray(page?.data) &&
             page.data.length === 1 &&
             page.data[0]?.id === id,
         )
@@ -247,6 +275,7 @@ export function useDeleteTask() {
     },
     onError: (error, _id, context) => {
       rollbackTaskCaches(queryClient, context?.snapshot)
+      if (isAbortError(error)) return
 
       if (context?.previousPage) {
         const restorePage = context.previousPage

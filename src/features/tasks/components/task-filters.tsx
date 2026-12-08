@@ -147,7 +147,10 @@ export const TaskFilters = memo(function TaskFilters({
         <Button
           type="button"
           variant="ghost"
-          onClick={onClearFilters}
+          onClick={() => {
+            setLocalSearch('')
+            onClearFilters?.()
+          }}
           disabled={!hasActiveFilters}
           className="h-9 w-full shrink-0 px-2.5 text-muted-foreground hover:text-foreground md:w-auto"
         >

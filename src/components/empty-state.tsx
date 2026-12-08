@@ -16,7 +16,10 @@ export function EmptyState({
   const Icon = isNoResults ? SearchX : ClipboardList
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
+    <div
+      role="status"
+      className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center"
+    >
       <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground">
         <Icon aria-hidden="true" className="size-5" />
       </div>

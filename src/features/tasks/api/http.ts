@@ -1,7 +1,8 @@
-import { z } from 'zod'
+import type { z } from 'zod'
 import { ensureMockApiStarted } from '@/lib/mock-api-runtime'
 
 export class ApiError extends Error {
+  readonly code = 'API_ERROR' as const
   readonly status: number
   readonly fieldErrors?: Record<string, string>
 
@@ -17,10 +18,11 @@ export class ApiError extends Error {
   }
 }
 
-const errorPayloadSchema = z.object({
-  message: z.string().optional(),
-  errors: z.record(z.string(), z.string()).optional(),
-})
+export function isApiError(error: unknown): error is ApiError {
+  if (typeof error !== 'object' || error === null) return false
+  const candidate = error as { code?: unknown; status?: unknown }
+  return candidate.code === 'API_ERROR' && typeof candidate.status === 'number'
+}
 
 interface RequestOptions<T> {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -67,13 +69,29 @@ export async function request<T>(
 
     try {
       const rawError: unknown = await response.json()
-      const parsedError = errorPayloadSchema.safeParse(rawError)
-      if (parsedError.success) {
-        if (parsedError.data.message) {
-          message = parsedError.data.message
+      if (rawError && typeof rawError === 'object') {
+        const payload = rawError as Record<string, unknown>
+        if (typeof payload.message === 'string' && payload.message) {
+          message = payload.message
         }
-        if (parsedError.data.errors) {
-          fieldErrors = parsedError.data.errors
+        const rawFieldErrors = payload.errors
+        if (
+          rawFieldErrors &&
+          typeof rawFieldErrors === 'object' &&
+          !Array.isArray(rawFieldErrors)
+        ) {
+          const parsedFieldErrors: Record<string, string> = {}
+          for (const [key, value] of Object.entries(rawFieldErrors)) {
+            if (typeof value === 'string') {
+              parsedFieldErrors[key] = value
+            } else if (Array.isArray(value)) {
+              const first = value[0]
+              if (typeof first === 'string') parsedFieldErrors[key] = first
+            }
+          }
+          if (Object.keys(parsedFieldErrors).length > 0) {
+            fieldErrors = parsedFieldErrors
+          }
         }
       }
     } catch {

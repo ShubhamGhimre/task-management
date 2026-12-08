@@ -7,17 +7,26 @@
       name="description"
       content="A responsive task dashboard with filters, sorting, table and grid views, and optimistic task management."
     />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#f5f5f4" />
     <script>
       try {
-        document.documentElement.classList.toggle(
-          'dark',
-          localStorage.getItem('ui-theme') === 'dark',
-        )
+        var stored = localStorage.getItem('ui-theme')
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        var isDark = stored ? stored === 'dark' : prefersDark
+        document.documentElement.classList.toggle('dark', isDark)
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute('content', isDark ? '#09090b' : '#f5f5f4')
       } catch {
         // Keep the light default when local storage is unavailable.
       }
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>Task Dashboard — Sprint Queue &amp; Backlog Triage</title>
   </head>

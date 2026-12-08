@@ -379,7 +379,15 @@ const SEED_TEMPLATES: SeedTemplate[] = [
 ]
 
 function createSeedTasks(): Task[] {
-  const baseTimestamp = Date.parse('2026-11-15T08:00:00.000Z')
+  const today = new Date()
+  const baseTimestamp =
+    Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      today.getUTCDate(),
+      8,
+    ) - 23 * 24 * 60 * 60 * 1000
+  const referenceDay = Date.parse('2026-12-08T00:00:00.000Z')
 
   return SEED_TEMPLATES.map((template, index) => {
     const createdAt = new Date(
@@ -388,6 +396,19 @@ function createSeedTasks(): Task[] {
     const updatedAt = new Date(
       baseTimestamp + (index * 6 + 2) * 60 * 60 * 1000,
     ).toISOString()
+    const offsetDays = Math.round(
+      (Date.parse(`${template.dueDate}T00:00:00.000Z`) - referenceDay) /
+        86_400_000,
+    )
+    const dueDate = new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() + offsetDays,
+      ),
+    )
+      .toISOString()
+      .slice(0, 10)
 
     return {
       id: `task-${index + 1}`,
@@ -395,7 +416,7 @@ function createSeedTasks(): Task[] {
       description: template.description,
       status: taskStatusSchema.parse(template.status),
       priority: taskPrioritySchema.parse(template.priority),
-      dueDate: template.dueDate,
+      dueDate,
       assignedUserId: template.assignedUserId,
       createdAt,
       updatedAt,
@@ -444,6 +465,22 @@ function persistState(state: DbState): void {
 
 const dbState: DbState = hydrateState()
 
+function titleExists(title: string, excludeId?: string): boolean {
+  const normalized = title.trim().toLowerCase()
+  return dbState.tasks.some(
+    (task) =>
+      task.id !== excludeId && task.title.trim().toLowerCase() === normalized,
+  )
+}
+
+function duplicateTitleError(): Error {
+  return Object.assign(new Error('Validation failed'), {
+    code: 'API_ERROR',
+    status: 422,
+    fieldErrors: { title: 'A task with this title already exists' },
+  })
+}
+
 export const mockDb = {
   getUsers(): User[] {
     return [...dbState.users]
@@ -458,14 +495,11 @@ export const mockDb = {
   },
 
   hasDuplicateTitle(title: string, excludeId?: string): boolean {
-    const normalized = title.trim().toLowerCase()
-    return dbState.tasks.some(
-      (task) =>
-        task.id !== excludeId && task.title.trim().toLowerCase() === normalized,
-    )
+    return titleExists(title, excludeId)
   },
 
   createTask(values: TaskFormValues): Task {
+    if (titleExists(values.title)) throw duplicateTitleError()
     const now = new Date().toISOString()
     const newTask: Task = {
       id: `task-${dbState.nextId}`,
@@ -487,8 +521,10 @@ export const mockDb = {
   updateTask(id: string, values: TaskFormValues): Task | undefined {
     const index = dbState.tasks.findIndex((task) => task.id === id)
     if (index === -1) return undefined
+    if (titleExists(values.title, id)) throw duplicateTitleError()
 
     const existing = dbState.tasks[index]
+    if (!existing) return undefined
     const updated: Task = {
       ...existing,
       title: values.title,

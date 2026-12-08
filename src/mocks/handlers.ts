@@ -1,5 +1,4 @@
 import { delay, http, HttpResponse } from 'msw'
-import { isBefore, parseISO, startOfDay } from 'date-fns'
 import type { z } from 'zod'
 import {
   taskFiltersSchema,
@@ -7,6 +6,7 @@ import {
   type PaginatedTasks,
   type TaskFormValues,
 } from '@/features/tasks/schemas'
+import { isTaskOverdue } from '@/features/tasks/utils'
 import { mockDb } from './db'
 
 function randomLatencyMs(min = 300, max = 700): number {
@@ -84,16 +84,11 @@ export const handlers = [
   http.get('/api/tasks/stats', async () => {
     await delay(randomLatencyMs())
     const tasks = mockDb.getTasks()
-    const today = startOfDay(new Date())
 
     return HttpResponse.json({
       total: tasks.length,
       inProgress: tasks.filter((task) => task.status === 'in_progress').length,
-      overdue: tasks.filter(
-        (task) =>
-          task.status !== 'done' &&
-          isBefore(startOfDay(parseISO(task.dueDate)), today),
-      ).length,
+      overdue: tasks.filter(isTaskOverdue).length,
       done: tasks.filter((task) => task.status === 'done').length,
     })
   }),

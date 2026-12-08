@@ -29,6 +29,16 @@ async function startMockApi(): Promise<boolean> {
 }
 
 export function ensureMockApiStarted(): Promise<boolean> {
-  mockApiStartup ??= startMockApi()
+  if (!mockApiStartup) {
+    mockApiStartup = startMockApi().then((started) => {
+      if (!started) mockApiStartup = undefined
+      return started
+    })
+  }
   return mockApiStartup
+}
+
+export function retryMockApi(): Promise<boolean> {
+  mockApiStartup = undefined
+  return ensureMockApiStarted()
 }

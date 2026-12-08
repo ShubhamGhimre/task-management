@@ -13,7 +13,7 @@ export function MockApiBanner() {
       <Alert className="mx-auto flex max-w-3xl items-start gap-3 border-destructive/40 bg-background shadow-md">
         <AlertTriangle
           aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-destructive"
+          className="mt-0.5 size-4 shrink-0 text-destructive-text"
         />
         <div className="min-w-0 flex-1">
           <AlertTitle className="text-sm font-medium">

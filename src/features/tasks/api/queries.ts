@@ -16,7 +16,6 @@ export function tasksQueryOptions(filters: GetTasksParams = {}) {
     queryKey: queryKeys.tasks.list(normalized),
     queryFn: ({ signal }) => getTasks(normalized, signal),
     placeholderData: keepPreviousData,
-    throwOnError: true,
     ...(normalized.simulateError ? { retry: false } : {}),
   })
 }

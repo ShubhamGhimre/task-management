@@ -30,15 +30,20 @@ export const Route = createFileRoute('/')({
     ...search,
     simulateError: search.simulateError === 1,
   }),
-  loader: ({ context, deps }) => {
-    void context.queryClient
-      .ensureQueryData(tasksQueryOptions(deps))
-      .catch(() => undefined)
+  loader: async ({ context, deps }) => {
+    const taskOptions = tasksQueryOptions(deps)
+    const isFirstLoad =
+      !deps.simulateError &&
+      context.queryClient.getQueryData(taskOptions.queryKey) === undefined
+
+    if (isFirstLoad) {
+      await context.queryClient.ensureQueryData(taskOptions)
+    } else {
+      void context.queryClient.ensureQueryData(taskOptions).catch(() => undefined)
+    }
     void context.queryClient
       .ensureQueryData(usersQueryOptions())
       .catch(() => undefined)
-    // Kick off both cache fills on navigation without holding the app shell
-    // behind network or service-worker startup.
   },
   component: DashboardPage,
   pendingComponent: RoutePending,

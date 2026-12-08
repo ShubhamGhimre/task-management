@@ -81,7 +81,7 @@ function FormLabel({
 
   return (
     <Label
-      className={cn(error && !suppressError && 'text-destructive', className)}
+      className={cn(error && !suppressError && 'text-destructive-text', className)}
       htmlFor={formItemId}
       {...props}
     />
@@ -134,7 +134,8 @@ function FormMessage({
 
   return (
     <p
-      className={cn('text-destructive text-sm', className)}
+      role={error ? 'alert' : undefined}
+      className={cn('text-destructive-text text-sm', className)}
       id={formMessageId}
       {...props}
     >

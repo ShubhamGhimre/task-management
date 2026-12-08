@@ -45,7 +45,7 @@ export function TaskDetailDialog({
               <StatusBadge status={task.status} />
               <PriorityBadge priority={task.priority} />
               {dueDate.overdue && (
-                <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
+                <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive-text">
                   Overdue
                 </span>
               )}
@@ -89,7 +89,7 @@ export function TaskDetailDialog({
                 className={cn(
                   'flex items-center gap-1.5 font-mono text-xs tabular-nums',
                   dueDate.overdue
-                    ? 'font-medium text-destructive'
+                    ? 'font-medium text-destructive-text'
                     : 'text-foreground',
                 )}
               >
@@ -116,7 +116,7 @@ export function TaskDetailDialog({
           <Button
             type="button"
             variant="destructive"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
             onClick={() => {
               onOpenChange(false)
               onDelete?.(task)

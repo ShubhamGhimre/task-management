@@ -18,6 +18,7 @@
   --accent: oklch(0.9376 0.0260 321.9388);
   --accent-foreground: oklch(0.3729 0.0306 259.7328);
   --destructive: oklch(0.6368 0.2078 25.3313);
+  --destructive-text: oklch(0.4600 0.1700 25.3313);
   --destructive-foreground: oklch(1.0000 0 0);
   --border: oklch(0.8687 0.0043 56.3660);
   --input: oklch(0.8687 0.0043 56.3660);
@@ -72,8 +73,9 @@
   --muted-foreground: oklch(0.7137 0.0192 261.3246);
   --accent: oklch(0.3896 0.0074 59.4734);
   --accent-foreground: oklch(0.8717 0.0093 258.3382);
-  --destructive: oklch(0.6368 0.2078 25.3313);
-  --destructive-foreground: oklch(0.2244 0.0074 67.4370);
+  --destructive: oklch(0.5800 0.2000 25.3313);
+  --destructive-text: oklch(0.7800 0.1300 25.3313);
+  --destructive-foreground: oklch(0.9800 0 0);
   --border: oklch(0.3359 0.0077 59.4197);
   --input: oklch(0.3359 0.0077 59.4197);
   --ring: oklch(0.6801 0.1583 276.9349);
@@ -126,6 +128,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -173,12 +176,18 @@
 }
 
 .table-scroll-area {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 .table-scroll-area::-webkit-scrollbar {
-  display: none;
+  height: 8px;
+  width: 8px;
+}
+
+.table-scroll-area::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
 }
 
 @keyframes stat-icon-pulse {
@@ -228,6 +237,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .stat-icon-pulse {
     animation: none;
   }

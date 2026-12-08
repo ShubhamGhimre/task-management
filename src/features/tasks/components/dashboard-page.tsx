@@ -74,11 +74,17 @@ const SORT_FILTERS: Record<
   createdAt_asc: { sortBy: 'createdAt', order: 'asc' },
 }
 
-function TaskLoadingView({ viewMode }: { viewMode: TaskViewMode }) {
+function TaskLoadingView({
+  viewMode,
+  pageSize,
+}: {
+  viewMode: TaskViewMode
+  pageSize: number
+}) {
   return (
     <>
-      {viewMode === 'table' && <TaskTableSkeleton />}
-      <TaskCardSkeleton gridMode={viewMode === 'grid'} />
+      {viewMode === 'table' && <TaskTableSkeleton count={pageSize} />}
+      <TaskCardSkeleton count={pageSize} gridMode={viewMode === 'grid'} />
     </>
   )
 }
@@ -88,7 +94,10 @@ function TaskCountBadge() {
 
   return (
     <span className="inline-flex items-center rounded-md border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
-      {statsQuery.isPending ? '—' : (statsQuery.data?.total ?? 0)} tasks
+      {statsQuery.isPending || statsQuery.isError
+        ? '—'
+        : (statsQuery.data?.total ?? 0)}{' '}
+      tasks
     </span>
   )
 }
@@ -244,7 +253,7 @@ const STAT_TONES: Record<
     border: 'hover:border-sky-500/40',
   },
   overdue: {
-    icon: 'bg-destructive/10 text-destructive',
+    icon: 'bg-destructive/10 text-destructive-text',
     accent: 'bg-destructive/60',
     border: 'hover:border-destructive/40',
     pulse: true,
@@ -263,6 +272,7 @@ interface StatCardProps {
   tone: StatTone
   index: number
   pending: boolean
+  failed: boolean
 }
 
 const StatCard = memo(function StatCard({
@@ -272,6 +282,7 @@ const StatCard = memo(function StatCard({
   tone,
   index,
   pending,
+  failed,
 }: StatCardProps) {
   const prefersReducedMotion = useReducedMotion()
   const animatedValue = useAnimatedNumber(value ?? 0, !prefersReducedMotion)
@@ -314,6 +325,10 @@ const StatCard = memo(function StatCard({
           aria-label={`Loading ${label.toLowerCase()}`}
           className="mt-1 h-6 w-10 animate-pulse rounded bg-muted motion-reduce:animate-none"
         />
+      ) : failed ? (
+        <p aria-label={`${label} unavailable`} className="mt-1 font-mono text-lg font-semibold tabular-nums text-muted-foreground">
+          —
+        </p>
       ) : (
         <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
           <m.span>{displayValue}</m.span>
@@ -370,12 +385,30 @@ const TaskStatsSection = memo(function TaskStatsSection() {
       aria-label="Task statistics"
       className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"
     >
+      {statsQuery.isError && (
+        <div
+          role="alert"
+          className="col-span-full flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-xs text-destructive-text"
+        >
+          <span>Statistics are temporarily unavailable.</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onClick={() => void statsQuery.refetch()}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
       {cards.map((card, index) => (
         <StatCard
           key={card.label}
           {...card}
           index={index}
           pending={statsQuery.isPending}
+          failed={statsQuery.isError}
         />
       ))}
     </section>
@@ -449,14 +482,12 @@ const TaskResults = memo(function TaskResults({
   const clampedPageRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (
-      query.data &&
-      query.data.totalPages > 0 &&
-      filters.page > query.data.totalPages
-    ) {
+    if (!query.data) return
+    const targetPage = Math.max(1, query.data.totalPages)
+    if (filters.page > targetPage) {
       if (clampedPageRef.current === filters.page) return
       clampedPageRef.current = filters.page
-      onPageChange(query.data.totalPages)
+      onPageChange(targetPage)
       return
     }
     clampedPageRef.current = null
@@ -475,21 +506,8 @@ const TaskResults = memo(function TaskResults({
     )
   }
 
-  if (query.isPending || usersQuery.isPending) {
-    return <TaskLoadingView viewMode={viewMode} />
-  }
-
-  if (usersQuery.isError) {
-    return (
-      <ErrorState
-        message={
-          usersQuery.error instanceof Error
-            ? usersQuery.error.message
-            : 'Could not retrieve the user list.'
-        }
-        onRetry={() => void usersQuery.refetch()}
-      />
-    )
+  if (query.isPending) {
+    return <TaskLoadingView viewMode={viewMode} pageSize={filters.pageSize} />
   }
 
   if (!query.data || query.data.total === 0) {
@@ -586,30 +604,6 @@ export function DashboardPage() {
   } = useTaskFilters()
   const [viewMode, setViewMode] = useState<TaskViewMode>('table')
 
-  useEffect(() => {
-    type IdleWindow = Window & {
-      requestIdleCallback?: (callback: () => void) => number
-      cancelIdleCallback?: (handle: number) => void
-    }
-    const idleWindow = window as IdleWindow
-    let idleHandle: number | undefined
-    let timeoutHandle: ReturnType<typeof window.setTimeout> | undefined
-
-    if (idleWindow.requestIdleCallback) {
-      idleHandle = idleWindow.requestIdleCallback(preloadTaskFormDialog)
-    } else {
-      timeoutHandle = window.setTimeout(preloadTaskFormDialog, 0)
-    }
-
-    return () => {
-      if (idleHandle !== undefined) {
-        idleWindow.cancelIdleCallback?.(idleHandle)
-      }
-      if (timeoutHandle !== undefined) {
-        window.clearTimeout(timeoutHandle)
-      }
-    }
-  }, [])
   const {
     state: dialogs,
     openView,
@@ -677,7 +671,7 @@ export function DashboardPage() {
           onViewModeChange={setViewMode}
         />
 
-        <QueryErrorBoundary>
+        <QueryErrorBoundary resetKeys={[filters, simulateError]}>
           <TaskResults
             filters={filters}
             simulateError={simulateError}

@@ -109,6 +109,9 @@ interface ControlledSelectProps {
   groupLabel: string
   triggerRef?: React.Ref<HTMLButtonElement>
   isClosingRef: React.RefObject<boolean>
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 function ControlledSelect({
@@ -120,6 +123,9 @@ function ControlledSelect({
   groupLabel,
   triggerRef,
   isClosingRef,
+  id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: ControlledSelectProps) {
   const isOpenRef = useRef(false)
 
@@ -131,6 +137,9 @@ function ControlledSelect({
       aria-label={groupLabel}
       groupLabel={groupLabel}
       triggerRef={triggerRef}
+      id={id}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
       onBlur={() => {
         if (!isOpenRef.current && !isClosingRef.current) onBlur()
       }}
@@ -154,6 +163,9 @@ interface AssigneeSelectFieldProps {
   onBlur: () => void
   triggerRef: React.Ref<HTMLButtonElement>
   isClosingRef: React.RefObject<boolean>
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 function AssigneeSelectField({
@@ -162,6 +174,9 @@ function AssigneeSelectField({
   onBlur,
   triggerRef,
   isClosingRef,
+  id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: AssigneeSelectFieldProps) {
   const { data: users } = useSuspenseUsers()
   const userOptions = useMemo(
@@ -179,6 +194,9 @@ function AssigneeSelectField({
       groupLabel="Assignee"
       triggerRef={triggerRef}
       isClosingRef={isClosingRef}
+      id={id}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
     />
   )
 }
@@ -454,7 +472,7 @@ export function TaskFormDialog({
                         className={cn(
                           'font-mono text-[11px] tabular-nums',
                           descriptionValue.trim().length > MAX_DESCRIPTION_LENGTH
-                            ? 'font-medium text-destructive'
+                            ? 'font-medium text-destructive-text'
                             : 'text-muted-foreground',
                         )}
                       >
@@ -487,16 +505,18 @@ export function TaskFormDialog({
                       <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Status
                       </FormLabel>
-                      <ControlledSelect
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        items={STATUS_OPTIONS}
-                        placeholder="Select status"
-                        groupLabel="Status"
-                        triggerRef={field.ref}
-                        isClosingRef={isClosingRef}
-                      />
+                      <FormControl>
+                        <ControlledSelect
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          items={STATUS_OPTIONS}
+                          placeholder="Select status"
+                          groupLabel="Status"
+                          triggerRef={field.ref}
+                          isClosingRef={isClosingRef}
+                        />
+                      </FormControl>
                       <m.div
                         key={field.value}
                         initial={{ opacity: 0, y: 2 }}
@@ -519,16 +539,18 @@ export function TaskFormDialog({
                       <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                         Priority
                       </FormLabel>
-                      <ControlledSelect
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        items={PRIORITY_OPTIONS}
-                        placeholder="Select priority"
-                        groupLabel="Priority"
-                        triggerRef={field.ref}
-                        isClosingRef={isClosingRef}
-                      />
+                      <FormControl>
+                        <ControlledSelect
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          items={PRIORITY_OPTIONS}
+                          placeholder="Select priority"
+                          groupLabel="Priority"
+                          triggerRef={field.ref}
+                          isClosingRef={isClosingRef}
+                        />
+                      </FormControl>
                       <m.div
                         key={field.value}
                         initial={{ opacity: 0, y: 2 }}
@@ -611,7 +633,7 @@ export function TaskFormDialog({
                           </PopoverContent>
                         </Popover>
                         {showOverdueNotice && (
-                          <FormDescription className="text-[11px] font-medium text-destructive">
+                          <FormDescription className="text-[11px] font-medium text-destructive-text">
                             Past due — will be flagged as overdue.
                           </FormDescription>
                         )}
@@ -636,13 +658,15 @@ export function TaskFormDialog({
                         <FormLabel suppressError={isClosing} className="text-xs font-medium text-muted-foreground">
                           Assignee
                         </FormLabel>
-                        <AssigneeSelectField
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          triggerRef={field.ref}
-                          isClosingRef={isClosingRef}
-                        />
+                        <FormControl>
+                          <AssigneeSelectField
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            triggerRef={field.ref}
+                            isClosingRef={isClosingRef}
+                          />
+                        </FormControl>
                         {field.value && (
                           <m.div
                             key={field.value}

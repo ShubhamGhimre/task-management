@@ -4,12 +4,20 @@ import { QueryErrorResetBoundary } from '@tanstack/react-query'
 import { ApiError } from '@/features/tasks/api/http'
 import { ErrorState } from './error-state'
 
-export function QueryErrorBoundary({ children }: PropsWithChildren) {
+interface QueryErrorBoundaryProps extends PropsWithChildren {
+  resetKeys?: unknown[]
+}
+
+export function QueryErrorBoundary({
+  children,
+  resetKeys,
+}: QueryErrorBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
           onReset={reset}
+          resetKeys={resetKeys}
           fallbackRender={({ error, resetErrorBoundary }) => (
             <ErrorState
               message={

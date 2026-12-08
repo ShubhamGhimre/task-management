@@ -3,6 +3,7 @@ import { m, useReducedMotion } from 'framer-motion'
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -86,7 +87,7 @@ const TaskRow = memo(function TaskRow({
           className={cn(
             'font-mono text-xs tabular-nums',
             dueDate.overdue
-              ? 'font-medium text-destructive'
+              ? 'font-medium text-destructive-text'
               : 'text-muted-foreground',
           )}
         >
@@ -139,11 +140,19 @@ export const TaskTable = memo(function TaskTable({
   const prefersReducedMotion = Boolean(useReducedMotion())
 
   return (
-    <div className="table-scroll-area hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card md:block">
+    <div
+      role="region"
+      aria-label="Task table"
+      tabIndex={0}
+      className="table-scroll-area hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring/50 md:block"
+    >
       <Table
         containerClassName="overflow-visible"
         className="w-full min-w-176 table-fixed"
       >
+        <TableCaption className="sr-only">
+          Tasks with status, priority, due date, assignee, and actions
+        </TableCaption>
         <TableHeader className="sticky top-0 z-10 bg-card">
           <TableRow className="h-9 bg-muted/40 hover:bg-muted/40">
             <TableHead className="w-auto pl-3.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">

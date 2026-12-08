@@ -1,8 +1,13 @@
 import { QueryClient } from '@tanstack/react-query'
-import { ApiError } from '@/features/tasks/api/http'
+import { isApiError } from '@/features/tasks/api/http'
 
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+  if (
+    isApiError(error) &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 429
+  ) {
     return false
   }
   return failureCount < 1

@@ -15,7 +15,7 @@ const PRIORITY_CONFIG: Record<
   medium: {
     label: 'Medium',
     className:
-      'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+      'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
     icon: Minus,
   },
   high: {

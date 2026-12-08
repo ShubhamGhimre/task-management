@@ -1,9 +1,30 @@
 import { z } from 'zod'
 
-function isValidIsoDate(value: string): boolean {
-  if (!value.trim()) return false
-  const timestamp = Date.parse(value)
-  return !Number.isNaN(timestamp)
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const UTC_MIDNIGHT_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T00:00:00(?:\.000)?Z$/
+const TIMESTAMP_PATTERN =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+
+function hasRealCalendarDate(match: RegExpExecArray | null): boolean {
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  )
+}
+
+export function isValidIsoDate(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  if (hasRealCalendarDate(DATE_ONLY_PATTERN.exec(trimmed))) return true
+  if (hasRealCalendarDate(UTC_MIDNIGHT_PATTERN.exec(trimmed))) return true
+  return TIMESTAMP_PATTERN.test(trimmed) && !Number.isNaN(Date.parse(trimmed))
 }
 
 export const taskStatusSchema = z.enum(['todo', 'in_progress', 'done'])

@@ -84,7 +84,7 @@ export const TaskCard = memo(function TaskCard({
           className={cn(
             'font-mono text-[11px] tabular-nums',
             dueDate.overdue
-              ? 'font-medium text-destructive'
+              ? 'font-medium text-destructive-text'
               : 'text-muted-foreground',
           )}
         >

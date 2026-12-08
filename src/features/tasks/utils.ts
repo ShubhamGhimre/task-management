@@ -1,4 +1,5 @@
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
+import { isValidIsoDate } from './schemas'
 import type { Task } from './types'
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -34,10 +35,9 @@ export function toIsoDueDate(dateInput: string): string {
   const trimmed = dateInput.trim()
   if (!trimmed) return ''
   if (DATE_ONLY_PATTERN.test(trimmed)) {
-    return new Date(`${trimmed}T00:00:00.000Z`).toISOString()
+    return isValidIsoDate(trimmed) ? `${trimmed}T00:00:00.000Z` : trimmed
   }
-  const timestamp = Date.parse(trimmed)
-  return Number.isNaN(timestamp) ? trimmed : new Date(timestamp).toISOString()
+  return trimmed
 }
 
 /**

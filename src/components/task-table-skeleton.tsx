@@ -15,7 +15,7 @@ export function TaskTableSkeleton({ count = SKELETON_ROWS }: { count?: number })
     <div
       aria-busy="true"
       aria-label="Loading tasks"
-      className="hidden overflow-hidden rounded-lg border border-border bg-card md:block"
+      className="hidden max-h-[min(60dvh,42rem)] overflow-hidden rounded-lg border border-border bg-card md:block"
     >
       <Table className="w-full table-fixed">
         <TableHeader>
