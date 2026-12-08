@@ -16,6 +16,7 @@ export const queryClient = new QueryClient({
       retry: shouldRetryQuery,
     },
     mutations: {
+      networkMode: 'always',
       retry: false,
     },
   },
