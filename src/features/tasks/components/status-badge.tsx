@@ -30,7 +30,7 @@ const STATUS_CONFIG: Record<
     label: 'Done',
     dotClass: 'bg-green-500',
     badgeClass:
-      'border-green-500/25 bg-green-500/10 text-green-700 dark:text-green-300',
+      'border-green-500/25 bg-green-500/10 text-green-800 dark:text-green-300',
   },
 }
 

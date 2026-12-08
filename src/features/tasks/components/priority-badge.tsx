@@ -9,7 +9,7 @@ const PRIORITY_CONFIG: Record<
   low: {
     label: 'Low',
     className:
-      'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+      'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
     icon: ArrowDown,
   },
   medium: {
