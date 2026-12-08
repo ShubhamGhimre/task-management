@@ -130,8 +130,11 @@ function TaskLoadingView({
       {viewMode === 'table' && isDesktop && (
         <TaskTableSkeleton count={pageSize} />
       )}
-      {(viewMode === 'grid' || !isDesktop) && (
-        <TaskCardSkeleton count={pageSize} gridMode={viewMode === 'grid'} />
+      {(viewMode === 'grid' || !isDesktop || viewMode === 'kanban') && (
+        <TaskCardSkeleton
+          count={pageSize}
+          gridMode={viewMode === 'grid' || (viewMode === 'kanban' && isDesktop)}
+        />
       )}
     </>
   )
@@ -493,16 +496,18 @@ const TaskResults = memo(function TaskResults({
   onEditTask,
   onDeleteTask,
 }: TaskResultsProps) {
+  const isDesktop = useDesktopView()
+  const showKanban = viewMode === 'kanban' && isDesktop
+
   // Keep the prior page visible while filtered queries load instead of suspending the list.
   const query = useTasks({
     ...filters,
-    page: viewMode === 'kanban' ? 1 : filters.page,
-    pageSize: viewMode === 'kanban' ? 50 : filters.pageSize,
+    page: showKanban ? 1 : filters.page,
+    pageSize: showKanban ? 50 : filters.pageSize,
     simulateError,
   })
   const usersQuery = useUsers()
   const { mutate: updateTask } = useUpdateTask({ toastOnSuccess: true })
-  const isDesktop = useDesktopView()
   const prefersReducedMotion = Boolean(useReducedMotion()) || !isDesktop
 
   const handleQuickUpdate = useCallback(
@@ -640,10 +645,10 @@ const TaskResults = memo(function TaskResults({
             />
           )}
 
-          {(viewMode === 'grid' || (viewMode === 'table' && !isDesktop)) && (
+          {(viewMode === 'grid' || !isDesktop) && (
             <div
               className={
-                viewMode === 'grid'
+                viewMode === 'grid' || (viewMode === 'kanban' && !isDesktop)
                   ? 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
                   : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
               }
@@ -652,7 +657,7 @@ const TaskResults = memo(function TaskResults({
             </div>
           )}
 
-          {viewMode === 'kanban' && (
+          {showKanban && (
             <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
               {KANBAN_COLUMNS.map((column) => {
                 const columnTasks = tasks.filter(
@@ -687,7 +692,7 @@ const TaskResults = memo(function TaskResults({
             </div>
           )}
 
-          {viewMode !== 'kanban' && (
+          {!showKanban && (
             <TaskPagination
               currentPage={query.data.page}
               totalPages={query.data.totalPages}

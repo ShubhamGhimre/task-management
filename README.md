@@ -19,7 +19,7 @@ A responsive task dashboard with shareable filters, table/grid/Kanban views, qui
 | Form handling and validation | React Hook Form + `zodResolver`, `onTouched` validation, server field errors mapped to fields, dirty-close guard, duplicate/submit guards |
 | Performance and optimization | `memo`/`useCallback`/`useMemo`, `React.lazy` dialog chunks, scoped `useIsFetching` indicators, reduced-motion support |
 | Debouncing, throttling, and hooks | 300ms search debounce (`useDebounce`), 2s refresh throttle and 100ms scroll throttle (`useThrottledCallback`), URL-synced filter hook, reducer-based dialog hook |
-| UI/UX and responsiveness | 320px+ fluid layouts with `sm`/`md`/`lg` breakpoints, table, grid-card, and three-lane Kanban views, stacked mobile Kanban lanes, skeleton/empty/error/stale states, light/dark themes, ARIA labels, focus-visible rings, toasts |
+| UI/UX and responsiveness | 320px+ fluid layouts with `sm`/`md`/`lg` breakpoints, table and grid-card views across screen sizes, three-lane Kanban on desktop, skeleton/empty/error/stale states, light/dark themes, ARIA labels, focus-visible rings, toasts |
 | Error handling and edge cases | `ApiError`, query error boundary with reset, route `errorComponent`, 404/422/500 paths, last-row-on-page step-back, page clamping, failure banner if MSW cannot register |
 | Git practices and documentation | Conventional commit history, this README, hosting configs for Vercel and Netlify |
 
@@ -27,9 +27,9 @@ A responsive task dashboard with shareable filters, table/grid/Kanban views, qui
 
 - **Table view** shows task details in rows. Use the status and priority badges to change either value without opening the task form.
 - **Grid view** shows the same tasks as cards.
-- **Kanban view** groups tasks into **To Do**, **In Progress**, and **Done** lanes. On smaller screens the lanes stack vertically. Each card keeps the status and priority selectors plus the View, Edit, and Delete actions.
+- **Kanban view** is available on medium and larger screens and groups tasks into **To Do**, **In Progress**, and **Done** lanes. It is hidden on small screens, which use the card layout instead. Each Kanban card keeps the status and priority selectors plus the View, Edit, and Delete actions.
 - Search, status/priority filters, and sorting apply to the selected view. Quick status and priority changes update optimistically and show a success toast; failed updates roll back and show an error.
-- The Kanban view requests up to 50 tasks at a time (the API's maximum page size) so the current 40-task demo fits on one board.
+- On desktop, the Kanban view requests up to 50 tasks at a time (the API's maximum page size) so the current 40-task demo fits on one board.
 
 ## Tech stack
 
@@ -131,5 +131,7 @@ public/                      service worker, favicon, robots.txt, Netlify redire
 - No real backend: localStorage data is per-browser, non-collaborative, and lost when storage is cleared. A real API would replace `src/features/tasks/api/*` and remove MSW from the bundle.
 - TypeScript enables `strict`, `strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, and `noUncheckedIndexedAccess`; UI boundary values are parsed through Zod or narrow helper functions instead of unchecked casts.
 - Offset pagination only: no `useInfiniteQuery` or virtualization (the default page size is 10). The Kanban view requests up to 50 tasks, the API's maximum page size; larger boards would need board-specific pagination or infinite loading. Cache garbage collection is explicitly set to 5 minutes in `lib/queryClient.ts`. Next: infinite lists with `useInfiniteQuery` and windowing for large datasets.
+- **Rich-text task descriptions:** replace the plain description textarea with a Tiptap editor, then define how its structured document content is validated, stored in the mock API, and rendered safely in task cards and details.
+- **Kanban drag and drop:** let users move task cards between status lanes with pointer and keyboard-accessible drag-and-drop, applying the existing optimistic status update and rollback behavior.
 - Create is invalidate-only rather than optimistic to avoid fabricating server ids; a real API with client-generated ids could make it optimistic.
 - Framer Motion provides subtle entrance and hover animations; mobile skips entrance and counter animations to reduce startup work. At much larger scales, CSS-only transitions would be cheaper.

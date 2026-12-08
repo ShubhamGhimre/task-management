@@ -209,7 +209,7 @@ export const TaskFilters = memo(function TaskFilters({
             aria-pressed={viewMode === 'kanban'}
             onClick={() => onViewModeChange?.('kanban')}
             className={cn(
-              'h-7 w-7 rounded-md',
+              'hidden h-7 w-7 rounded-md md:inline-flex',
               viewMode === 'kanban'
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:text-foreground',
