@@ -167,7 +167,7 @@ export const TaskFilters = memo(function TaskFilters({
         <div
           role="group"
           aria-label="Task layout view"
-          className="inline-flex h-9 w-fit shrink-0 items-center rounded-lg border border-border bg-card p-0.5"
+          className="hidden h-9 w-fit shrink-0 items-center rounded-lg border border-border bg-card p-0.5 md:inline-flex"
         >
           <Button
             type="button"
