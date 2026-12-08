@@ -11,7 +11,7 @@ import {
   type User,
 } from '@/features/tasks/schemas'
 
-const DB_STORAGE_KEY = 'task-dashboard-mock-db-v2'
+const DB_STORAGE_KEY = 'task-dashboard-mock-db'
 
 const SEED_USERS: User[] = [
   {
