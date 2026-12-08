@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react'
 import { m } from 'framer-motion'
 import { cn } from 'cn'
-import type { TaskStatus, TaskWithAssignee } from '../types'
+import type { TaskPriority, TaskStatus, TaskWithAssignee } from '../types'
 import { getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
@@ -15,6 +15,7 @@ interface TaskCardProps {
   onEdit: (task: TaskWithAssignee) => void
   onDelete: (task: TaskWithAssignee) => void
   onStatusChange: (task: TaskWithAssignee, status: TaskStatus) => void
+  onPriorityChange: (task: TaskWithAssignee, priority: TaskPriority) => void
 }
 
 // Memoized with stable parent callbacks so deleting or updating one card does
@@ -26,6 +27,7 @@ export const TaskCard = memo(function TaskCard({
   onEdit,
   onDelete,
   onStatusChange,
+  onPriorityChange,
 }: TaskCardProps) {
   const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
@@ -33,6 +35,10 @@ export const TaskCard = memo(function TaskCard({
   const handleStatusChange = useCallback(
     (nextStatus: TaskStatus) => onStatusChange(task, nextStatus),
     [onStatusChange, task],
+  )
+  const handlePriorityChange = useCallback(
+    (nextPriority: TaskPriority) => onPriorityChange(task, nextPriority),
+    [onPriorityChange, task],
   )
 
   return (
@@ -79,7 +85,11 @@ export const TaskCard = memo(function TaskCard({
           taskTitle={task.title}
           onStatusChange={handleStatusChange}
         />
-        <PriorityBadge priority={task.priority} />
+        <PriorityBadge
+          priority={task.priority}
+          taskTitle={task.title}
+          onPriorityChange={handlePriorityChange}
+        />
         <span
           className={cn(
             'font-mono text-[11px] tabular-nums',

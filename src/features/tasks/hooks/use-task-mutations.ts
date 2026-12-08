@@ -171,10 +171,12 @@ export interface UseUpdateTaskOptions {
    * validation/server errors inline.
    */
   toastOnError?: boolean
+  toastOnSuccess?: boolean
 }
 
 export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
   const { toastOnError = true } = options
+  const { toastOnSuccess = false } = options
   const queryClient = useQueryClient()
   const search = Route.useSearch()
   const controllerRef = useMutationAbortController()
@@ -202,6 +204,9 @@ export function useUpdateTask(options: UseUpdateTaskOptions = {}) {
       })
 
       return { snapshot }
+    },
+    onSuccess: () => {
+      if (toastOnSuccess) toast.success('Task updated')
     },
     onError: (error, _variables, context) => {
       rollbackTaskCaches(queryClient, context?.snapshot)

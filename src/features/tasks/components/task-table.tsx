@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from 'cn'
-import type { TaskStatus, TaskWithAssignee } from '../types'
+import type { TaskPriority, TaskStatus, TaskWithAssignee } from '../types'
 import { getTaskDueDate } from '../utils'
 import { PriorityBadge } from './priority-badge'
 import { StatusBadge } from './status-badge'
@@ -24,6 +24,7 @@ interface TaskRowProps {
   onEditTask: (task: TaskWithAssignee) => void
   onDeleteTask: (task: TaskWithAssignee) => void
   onStatusChange: (task: TaskWithAssignee, status: TaskStatus) => void
+  onPriorityChange: (task: TaskWithAssignee, priority: TaskPriority) => void
 }
 
 // Memoized with stable parent callbacks and no index prop so deleting or updating
@@ -35,6 +36,7 @@ const TaskRow = memo(function TaskRow({
   onEditTask,
   onDeleteTask,
   onStatusChange,
+  onPriorityChange,
 }: TaskRowProps) {
   const dueDate = getTaskDueDate(task)
   const isDone = task.status === 'done'
@@ -42,6 +44,10 @@ const TaskRow = memo(function TaskRow({
   const handleStatusChange = useCallback(
     (nextStatus: TaskStatus) => onStatusChange(task, nextStatus),
     [onStatusChange, task],
+  )
+  const handlePriorityChange = useCallback(
+    (nextPriority: TaskPriority) => onPriorityChange(task, nextPriority),
+    [onPriorityChange, task],
   )
 
   return (
@@ -80,7 +86,11 @@ const TaskRow = memo(function TaskRow({
         />
       </TableCell>
       <TableCell className="px-2 py-2.5 align-middle">
-        <PriorityBadge priority={task.priority} />
+        <PriorityBadge
+          priority={task.priority}
+          taskTitle={task.title}
+          onPriorityChange={handlePriorityChange}
+        />
       </TableCell>
       <TableCell className="px-2 py-2.5 align-middle">
         <span
@@ -127,6 +137,7 @@ interface TaskTableProps {
   onEditTask: (task: TaskWithAssignee) => void
   onDeleteTask: (task: TaskWithAssignee) => void
   onStatusChange: (task: TaskWithAssignee, status: TaskStatus) => void
+  onPriorityChange: (task: TaskWithAssignee, priority: TaskPriority) => void
 }
 
 // Memoized so opening/closing dialogs or typing in search before debounce does not re-render the table.
@@ -136,6 +147,7 @@ export const TaskTable = memo(function TaskTable({
   onEditTask,
   onDeleteTask,
   onStatusChange,
+  onPriorityChange,
 }: TaskTableProps) {
   const prefersReducedMotion = Boolean(useReducedMotion())
 
@@ -144,7 +156,7 @@ export const TaskTable = memo(function TaskTable({
       role="region"
       aria-label="Task table"
       tabIndex={0}
-      className="table-scroll-area hidden max-h-[min(60dvh,42rem)] min-w-0 overflow-auto overscroll-contain rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring/50 md:block"
+      className="table-scroll-area hidden  min-w-0 overflow-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring/50 md:block"
     >
       <Table
         containerClassName="overflow-visible"
@@ -185,6 +197,7 @@ export const TaskTable = memo(function TaskTable({
               onEditTask={onEditTask}
               onDeleteTask={onDeleteTask}
               onStatusChange={onStatusChange}
+              onPriorityChange={onPriorityChange}
             />
           ))}
         </TableBody>

@@ -1,6 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
-import { LayoutGrid, LayoutList, RotateCcw, Search } from 'lucide-react'
+import {
+  Columns3,
+  LayoutGrid,
+  LayoutList,
+  RotateCcw,
+  Search,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FilterSelect } from '@/components/filter-select'
@@ -14,7 +20,7 @@ export type TaskSortOption =
   | 'dueDate_asc'
   | 'dueDate_desc'
 
-export type TaskViewMode = 'table' | 'grid'
+export type TaskViewMode = 'table' | 'grid' | 'kanban'
 
 const STATUS_ITEMS: Record<TaskStatus | 'all', string> = {
   all: 'All statuses',
@@ -161,7 +167,7 @@ export const TaskFilters = memo(function TaskFilters({
         <div
           role="group"
           aria-label="Task layout view"
-          className="hidden h-9 shrink-0 items-center rounded-lg border border-border bg-card p-0.5 md:inline-flex"
+          className="inline-flex h-9 w-fit shrink-0 items-center rounded-lg border border-border bg-card p-0.5"
         >
           <Button
             type="button"
@@ -194,6 +200,22 @@ export const TaskFilters = memo(function TaskFilters({
             )}
           >
             <LayoutGrid className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Kanban view"
+            aria-pressed={viewMode === 'kanban'}
+            onClick={() => onViewModeChange?.('kanban')}
+            className={cn(
+              'h-7 w-7 rounded-md',
+              viewMode === 'kanban'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Columns3 className="size-3.5" />
           </Button>
         </div>
       </div>

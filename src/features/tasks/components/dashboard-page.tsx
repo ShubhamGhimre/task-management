@@ -43,7 +43,12 @@ import { useUpdateTask } from '../hooks/use-task-mutations'
 import { useTaskStats, useTasks } from '../hooks/use-tasks'
 import { useUsers } from '../hooks/use-users'
 import { queryKeys } from '../api/queryKeys'
-import type { TaskFilters, TaskStatus, TaskWithAssignee } from '../types'
+import type {
+  TaskFilters,
+  TaskPriority,
+  TaskStatus,
+  TaskWithAssignee,
+} from '../types'
 import { TaskCard } from './task-card'
 import {
   TaskFilters as TaskFilterControls,
@@ -104,6 +109,12 @@ const SORT_FILTERS: Record<
   createdAt_desc: { sortBy: 'createdAt', order: 'desc' },
   createdAt_asc: { sortBy: 'createdAt', order: 'asc' },
 }
+
+const KANBAN_COLUMNS: Array<{ status: TaskStatus; label: string }> = [
+  { status: 'todo', label: 'To Do' },
+  { status: 'in_progress', label: 'In Progress' },
+  { status: 'done', label: 'Done' },
+]
 
 function TaskLoadingView({
   viewMode,
@@ -483,27 +494,45 @@ const TaskResults = memo(function TaskResults({
   onDeleteTask,
 }: TaskResultsProps) {
   // Keep the prior page visible while filtered queries load instead of suspending the list.
-  const query = useTasks({ ...filters, simulateError })
+  const query = useTasks({
+    ...filters,
+    page: viewMode === 'kanban' ? 1 : filters.page,
+    pageSize: viewMode === 'kanban' ? 50 : filters.pageSize,
+    simulateError,
+  })
   const usersQuery = useUsers()
-  const { mutate: updateTask } = useUpdateTask()
+  const { mutate: updateTask } = useUpdateTask({ toastOnSuccess: true })
   const isDesktop = useDesktopView()
   const prefersReducedMotion = Boolean(useReducedMotion()) || !isDesktop
 
-  const handleQuickStatusChange = useCallback(
-    (task: TaskWithAssignee, status: TaskStatus) => {
+  const handleQuickUpdate = useCallback(
+    (
+      task: TaskWithAssignee,
+      changes: { status?: TaskStatus; priority?: TaskPriority },
+    ) => {
       updateTask({
         id: task.id,
         values: {
           title: task.title,
           description: task.description,
-          status,
-          priority: task.priority,
+          status: changes.status ?? task.status,
+          priority: changes.priority ?? task.priority,
           dueDate: task.dueDate,
           assignedUserId: task.assignedUserId,
         },
       })
     },
     [updateTask],
+  )
+  const handleQuickStatusChange = useCallback(
+    (task: TaskWithAssignee, status: TaskStatus) =>
+      handleQuickUpdate(task, { status }),
+    [handleQuickUpdate],
+  )
+  const handleQuickPriorityChange = useCallback(
+    (task: TaskWithAssignee, priority: TaskPriority) =>
+      handleQuickUpdate(task, { priority }),
+    [handleQuickUpdate],
   )
 
   const userNames = useMemo(
@@ -517,6 +546,18 @@ const TaskResults = memo(function TaskResults({
         assignedUserName: userNames.get(task.assignedUserId) ?? 'Unknown user',
       })),
     [query.data?.data, userNames],
+  )
+  const renderTaskCard = (task: TaskWithAssignee) => (
+    <TaskCard
+      key={task.id}
+      task={task}
+      prefersReducedMotion={prefersReducedMotion}
+      onView={onViewTask}
+      onEdit={onEditTask}
+      onDelete={onDeleteTask}
+      onStatusChange={handleQuickStatusChange}
+      onPriorityChange={handleQuickPriorityChange}
+    />
   )
 
   const clampedPageRef = useRef<number | null>(null)
@@ -595,10 +636,11 @@ const TaskResults = memo(function TaskResults({
               onEditTask={onEditTask}
               onDeleteTask={onDeleteTask}
               onStatusChange={handleQuickStatusChange}
+              onPriorityChange={handleQuickPriorityChange}
             />
           )}
 
-          {(viewMode === 'grid' || !isDesktop) && (
+          {(viewMode === 'grid' || (viewMode === 'table' && !isDesktop)) && (
             <div
               className={
                 viewMode === 'grid'
@@ -606,28 +648,55 @@ const TaskResults = memo(function TaskResults({
                   : 'grid min-w-0 grid-cols-1 gap-3 md:hidden'
               }
             >
-              {tasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  prefersReducedMotion={prefersReducedMotion}
-                  onView={onViewTask}
-                  onEdit={onEditTask}
-                  onDelete={onDeleteTask}
-                  onStatusChange={handleQuickStatusChange}
-                />
-              ))}
+              {tasks.map(renderTaskCard)}
             </div>
           )}
 
-          <TaskPagination
-            currentPage={query.data.page}
-            totalPages={query.data.totalPages}
-            pageSize={query.data.pageSize}
-            totalItems={query.data.total}
-            onPageChange={onPageChange}
-            onPageSizeChange={onPageSizeChange}
-          />
+          {viewMode === 'kanban' && (
+            <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+              {KANBAN_COLUMNS.map((column) => {
+                const columnTasks = tasks.filter(
+                  (task) => task.status === column.status,
+                )
+                return (
+                  <section
+                    key={column.status}
+                    aria-label={`${column.label} tasks`}
+                    className="min-w-0 rounded-lg border border-border bg-muted/20 p-3"
+                  >
+                    <header className="mb-3 flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        {column.label}
+                      </h2>
+                      <span className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+                        {columnTasks.length}
+                      </span>
+                    </header>
+                    <div className="flex min-h-24 flex-col gap-2">
+                      {columnTasks.length > 0 ? (
+                        columnTasks.map(renderTaskCard)
+                      ) : (
+                        <p className="rounded-md border border-dashed border-border px-3 py-5 text-center text-xs text-muted-foreground">
+                          No tasks
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
+          )}
+
+          {viewMode !== 'kanban' && (
+            <TaskPagination
+              currentPage={query.data.page}
+              totalPages={query.data.totalPages}
+              pageSize={query.data.pageSize}
+              totalItems={query.data.total}
+              onPageChange={onPageChange}
+              onPageSizeChange={onPageSizeChange}
+            />
+          )}
         </div>
       </m.div>
     </section>
